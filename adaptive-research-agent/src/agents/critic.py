@@ -3,6 +3,7 @@ import re
 
 from src.graph.state import ResearchState
 from src.models.local import get_local_model
+from src.research.entity_extractor import extract_technical_entities
 
 PROMPT_PATH = Path(__file__).resolve().parents[2] / "prompts" / "critic.txt"
 with open(PROMPT_PATH, "r", encoding="utf-8") as f:
@@ -16,11 +17,11 @@ def validate_analysis_deterministically(
     evidence: list[dict],
 ) -> list[str]:
     """
-    Bộ kiểm tra lỗi tất định (Deterministic Validator) bằng code Python:
-    1. Kiểm tra có evidence không.
-    2. Kiểm tra có claims không.
+    Bộ kiểm tra lỗi tất định tổng quát (Generalized Deterministic Validator):
+    1. Kiểm tra có evidence thực tế không.
+    2. Kiểm tra có claims được bóc tách không.
     3. Kiểm tra trích dẫn bịa (cited IDs không nằm trong tập papers hiện tại).
-    4. Kiểm tra semantic mismatch từ khóa cốt lõi giữa Claim và Evidence.
+    4. Kiểm tra grounding ngữ nghĩa tổng quát: Các thực thể kỹ thuật trong Claim phải có căn cứ trong Evidence.
     """
     errors = []
 
@@ -42,9 +43,10 @@ def validate_analysis_deterministically(
     if hallucinated_ids:
         errors.append(f"HALLUCINATED_ARXIV_IDS: Bịa ra các mã arXiv ID không có trong tài liệu: {hallucinated_ids}")
 
-    # 4. Kiểm tra từng claim
-    evidence_full_text = " ".join([e.get("text", "") for e in evidence]).lower()
+    # Gom toàn bộ văn bản của evidence để kiểm tra sự tồn tại của thực thể
+    all_evidence_text = " ".join([e.get("text", "") for e in evidence]).lower()
 
+    # 4. Kiểm tra tính xác thực (Grounding) của từng claim một cách tổng quát
     for idx, c in enumerate(claims, 1):
         src = c.get("source", "")
         c_ids = set(re.findall(r"(\d{4}\.\d{4,5})", src))
@@ -53,13 +55,24 @@ def validate_analysis_deterministically(
         elif not c_ids.issubset(valid_arxiv_ids):
             errors.append(f"CLAIM_{idx}_INVALID_SOURCE: Luận điểm trích dẫn nguồn không có thực: {c_ids - valid_arxiv_ids}")
 
-        # Kiểm tra semantic mismatch giữa claim và evidence
-        claim_text = c.get("claim", "").lower()
+        # Thuật toán tổng quát: Trích xuất các thực thể kỹ thuật của claim
+        claim_text = c.get("claim", "")
+        claim_entities = extract_technical_entities(claim_text)
         ev_text = c.get("evidence", "").lower()
 
-        # Nếu claim nói về quantization nhưng cả evidence đoạn trích lẫn bài báo không hề có từ 'quantiz' hay 'bit'
-        if "quantiz" in claim_text and ("quantiz" not in ev_text and "bit" not in ev_text):
-            errors.append(f"CLAIM_{idx}_SEMANTIC_MISMATCH: Claim khẳng định về 'quantization' nhưng evidence chỉ nói về khái niệm khác (như distillation).")
+        # Kiểm tra xem các thực thể chủ chốt trong Claim có thực sự xuất hiện trong bằng chứng không
+        ungrounded_entities = []
+        for entity in claim_entities:
+            # Dùng gốc từ (stemming cơ bản) độ dài >= 4 để đối chiếu
+            stem = entity[:5] if len(entity) >= 6 else entity
+            if stem not in ev_text and stem not in all_evidence_text:
+                ungrounded_entities.append(entity)
+
+        # Nếu một claim khẳng định thực thể kỹ thuật quan trọng mà cả đoạn trích lẫn tài liệu không hề nhắc tới
+        if ungrounded_entities:
+            errors.append(
+                f"CLAIM_{idx}_UNGROUNDED_ENTITIES: Luận điểm khẳng định các thực thể {ungrounded_entities} nhưng bằng chứng trích dẫn không hề chứa các khái niệm này."
+            )
 
     return errors
 
@@ -93,28 +106,33 @@ def _parse_verdict_and_queries(raw_text: str) -> tuple[str, list[str]]:
 
 
 def critic_node(state: ResearchState) -> dict:
-    """Agent thẩm định kết hợp: Deterministic Code Validator + LLM Critic."""
+    """Agent thẩm định kết hợp: Generalized Deterministic Validator + LLM Critic."""
     question = state.get("question", "")
     papers = state.get("papers", [])
     evidence = state.get("evidence", [])
     analysis = state.get("analysis", "")
     claims = state.get("claims", [])
 
-    # BƯỚC 1: KIỂM SOÁT TẤT ĐỊNH BẰNG CODE (DETERMINISTIC VALIDATOR)
+    # BƯỚC 1: KIỂM SOÁT TẤT ĐỊNH BẰNG THUẬT TOÁN TỔNG QUÁT (KHÔNG HARDCODE)
     code_errors = validate_analysis_deterministically(analysis, claims, papers, evidence)
     if code_errors:
         print(f"\n[Critic] ❌ Deterministic Validator FAILED với {len(code_errors)} lỗi:")
         for err in code_errors:
             print(f"  - {err}")
 
-        suggested = [f"{question} key evidence", f"{question} comparative analysis"]
+        # Tự động gợi ý query đào sâu dựa trên thực thể kỹ thuật của câu hỏi
+        entities = extract_technical_entities(question)
+        suggested = [
+            f"{' '.join(entities[:2])} comparative evidence",
+            f"{' '.join(entities[1:3])} empirical analysis" if len(entities) > 2 else f"{question} detailed analysis",
+        ]
         return {
             "critique": "DETERMINISTIC AUDIT FAILED:\n" + "\n".join(f"- {e}" for e in code_errors),
             "critic_status": "FAIL",
             "sub_questions": suggested,
         }
 
-    # BƯỚC 2: KIỂM ĐỊNH BẰNG LLM NẾU CODE VALIDATOR ĐÃ PASS
+    # BƯỚC 2: KIỂM ĐỊNH BẰNG LLM NẾU THUẬT TOÁN ĐÃ PASS
     prompt = CRITIC_PROMPT_TEMPLATE.format(
         question=question,
         evidence=_format_sources_for_critic(evidence),

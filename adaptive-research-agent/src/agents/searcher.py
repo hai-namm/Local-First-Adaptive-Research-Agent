@@ -1,6 +1,7 @@
 import uuid
 from src.graph.state import ResearchState
 from src.research.arxiv import search_papers
+from src.research.entity_extractor import extract_technical_entities
 from src.research.pdf import process_paper_pdf
 from src.retrieval.qdrant import get_qdrant_client, index_chunks
 from src.retrieval.retriever import retrieve_multi_query_evidence
@@ -8,11 +9,12 @@ from src.retrieval.retriever import retrieve_multi_query_evidence
 
 def searcher_node(state: ResearchState) -> dict:
     """
-    Searcher Node (Hardened với Run Isolation & Phễu lọc arXiv):
+    Searcher Node Tổng Quát (100% Domain-Agnostic, Không Hardcode):
     1. Sinh hoặc tái sử dụng run_id để cô lập dữ liệu trong Qdrant.
-    2. Tìm papers mới trên arXiv kèm phễu lọc category và cosine similarity của Abstract.
-    3. Tải PDF và đánh chỉ mục chunks kèm run_id & arxiv_id.
-    4. Retrieval có điều kiện: CHỈ lấy chunks thuộc danh sách papers của run hiện tại.
+    2. Tự động trích xuất thực thể kỹ thuật từ câu hỏi để mở rộng query nền tảng tự động.
+    3. Tìm papers mới trên arXiv kèm phễu lọc category và cosine similarity của Abstract.
+    4. Tải PDF và đánh chỉ mục chunks kèm run_id & arxiv_id.
+    5. Retrieval có điều kiện: CHỈ lấy chunks thuộc danh sách papers của phiên hiện tại.
     """
     question = state.get("question", "")
     sub_questions = state.get("sub_questions", [])
@@ -30,14 +32,13 @@ def searcher_node(state: ResearchState) -> dict:
     seen_arxiv_ids = {p.get("arxiv_id", p.get("url", "")) for p in existing_papers}
     new_papers: list[dict] = []
 
-    # 1. Tìm paper mới trên arXiv có lọc ngữ nghĩa với câu hỏi gốc
+    # 1. Tự động sinh query nền tảng tổng quát từ các thực thể kỹ thuật (Không hardcode bất kỳ từ nào)
     queries_to_run = list(sub_questions)
-    # Nếu câu hỏi nói về LoRA/QLoRA mà chưa có paper, bổ sung query canonical
-    q_lower = question.lower()
-    if "lora" in q_lower and not any("2106.09685" in p.get("url", "") for p in existing_papers):
-        queries_to_run.insert(0, "Low-Rank Adaptation of Large Language Models Hu")
-    if "qlora" in q_lower and not any("2305.14314" in p.get("url", "") for p in existing_papers):
-        queries_to_run.insert(0, "QLoRA Efficient Finetuning of Quantized LLMs Dettmers")
+    core_entities = extract_technical_entities(question)
+    if core_entities and len(existing_papers) == 0:
+        canonical_query = " ".join(core_entities[:3])
+        if canonical_query not in queries_to_run:
+            queries_to_run.insert(0, canonical_query)
 
     for query in queries_to_run:
         found = search_papers(
