@@ -1,0 +1,45 @@
+# Environment and secrets (CRITICAL)
+.env
+.env.*
+*.env
+*.key
+credentials.json
+
+# Personal & internal files
+AGENTS.md
+.continueignore
+*CV*.pdf
+*.pdf
+
+# Python & Virtual Environments
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+.venv/
+.deps/
+ENV/
+
+# Data and Storage (Local Qdrant DB & downloaded ArXiv PDFs)
+data/
+**/data/
+*.db
+*.sqlite3
+
+# Temporary research outputs & evaluation reports
+research_report.md
+evaluation/reports/
+**/evaluation/reports/
+**/evaluation/verification_reports/
+
+# IDE & OS
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+

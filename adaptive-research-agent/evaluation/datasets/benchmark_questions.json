@@ -1,0 +1,45 @@
+[
+  {
+    "id": "q1",
+    "question": "What is FlashAttention and how does it optimize GPU memory IO?",
+    "category": "Concept / Easy",
+    "expected_tier": "LOCAL",
+    "notes": "Single concept, straightforward explanation"
+  },
+  {
+    "id": "q2",
+    "question": "Explain LoRA and its trade-offs",
+    "category": "Concept / Easy",
+    "expected_tier": "LOCAL",
+    "notes": "Fundamental PEFT technique"
+  },
+  {
+    "id": "q3",
+    "question": "What is LoRA and what are its trade-offs?",
+    "category": "Cache Paraphrase",
+    "expected_tier": "CACHE",
+    "notes": "Paraphrase of q2 to verify Semantic Cache HIT"
+  },
+  {
+    "id": "q4",
+    "question": "Compare Direct Preference Optimization (DPO) and PPO for aligning large language models",
+    "category": "Comparative / Moderate",
+    "expected_tier": "CLOUD",
+    "notes": "Two distinct alignment paradigms requiring multi-point comparison"
+  },
+  {
+    "id": "q5",
+    "question": "Compare LoRA, QLoRA and full fine-tuning for large language models",
+    "category": "Comparative / Moderate",
+    "expected_tier": "CLOUD",
+    "notes": "Tri-way comparison across memory, speed, and accuracy"
+  },
+  {
+    "id": "q6",
+    "question": "Analyze the trade-offs between Mixture of Experts (MoE) architectures, speculative decoding, and model quantization in resource-constrained edge devices",
+    "category": "Complex Multi-Entity / Hard",
+    "expected_tier": "CLOUD",
+    "notes": "High complexity multi-entity trade-off analysis under edge constraints"
+  }
+]
+
