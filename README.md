@@ -8,37 +8,37 @@ A hardware-aware multi-agent research pipeline that retrieves, verifies, and syn
 
 ```mermaid
 flowchart TD
-    Start([Research Query]) --> CacheLookup[Semantic Cache Lookup\nQdrant Cosine Similarity]
+    Start(["Research Query"]) --> CacheLookup["Semantic Cache Lookup<br/>Qdrant Cosine Similarity"]
 
-    CacheLookup -- "Hit" --> End([Cached Report])
-    CacheLookup -- "Miss" --> Router[Predictive Complexity Router]
+    CacheLookup -- "Hit" --> End(["Cached Report"])
+    CacheLookup -- "Miss" --> Router["Predictive Complexity Router"]
 
-    Router -- "Low Complexity" --> TierLocal[Local Tier: Qwen 2.5 3B]
-    Router -- "High Complexity" --> TierCloud[Cloud Tier: Gemini Flash]
+    Router -- "Low Complexity" --> TierLocal["Local Tier: Qwen 2.5 3B"]
+    Router -- "High Complexity" --> TierCloud["Cloud Tier: Gemini Flash"]
 
-    TierLocal --> Planner[Planner Agent\nSub-Queries + Entity Retention]
+    TierLocal --> Planner["Planner Agent<br/>Sub-Queries + Entity Retention"]
     TierCloud --> Planner
 
-    Planner --> Searcher[Searcher Agent\nOpenAlex + arXiv Query Ladder]
-    Searcher --> QdrantIndex[(Local Qdrant Vector DB\nRun-Isolated Chunks)]
-    QdrantIndex --> Retriever[Hybrid RRF + Paper Prior + Page-MMR]
-    Retriever --> SearchGate{Early Abstention Gate\nUnmatched Distinctive Entity?}
+    Planner --> Searcher["Searcher Agent<br/>OpenAlex + arXiv Query Ladder"]
+    Searcher --> QdrantIndex[("Local Qdrant Vector DB<br/>Run-Isolated Chunks")]
+    QdrantIndex --> Retriever["Hybrid RRF + Paper Prior + Page-MMR"]
+    Retriever --> SearchGate{"Early Abstention Gate<br/>Unmatched Distinctive Entity?"}
 
     SearchGate -- "All Missing -> ABSTAIN" --> Writer
-    SearchGate -- "Matched" --> Analyzer[Analyzer Agent\nClean Paraphrased Claims]
+    SearchGate -- "Matched" --> Analyzer["Analyzer Agent<br/>Clean Paraphrased Claims"]
 
-    Analyzer --> Critic[Critic Agent\nDeterministic + Grounding + LLM Audit]
+    Analyzer --> Critic["Critic Agent<br/>Deterministic + Grounding + LLM Audit"]
 
-    Critic -- "Fail (Local)" --> CriticEsc[Reactive Escalation -> Cloud]
+    Critic -- "Fail (Local)" --> CriticEsc["Reactive Escalation -> Cloud"]
     CriticEsc --> Searcher
-    Critic -- "Fail (Cloud / force_local)" --> ReSearch[Re-Search Loop]
+    Critic -- "Fail (Cloud / force_local)" --> ReSearch["Re-Search Loop"]
     ReSearch --> Searcher
-    Critic -- "Pass / Partial Pass" --> Writer[Writer Agent\nClaim-ID Synthesis + Sentence Verifier]
+    Critic -- "Pass / Partial Pass" --> Writer["Writer Agent<br/>Claim-ID Synthesis + Sentence Verifier"]
 
-    Writer -- "Local Grounding < 0.65" --> WriterEsc[Post-Writer Escalation -> Cloud]
+    Writer -- "Local Grounding < 0.65" --> WriterEsc["Post-Writer Escalation -> Cloud"]
     WriterEsc --> Writer
-    Writer -- "Grounded / Abstain / Cloud" --> Compile[Compile Deterministic Key Claims,\nEvidence Gaps & References]
-    Compile --> CacheSave[Save PASS Reports to Cache]
+    Writer -- "Grounded / Abstain / Cloud" --> Compile["Compile Deterministic Key Claims,<br/>Evidence Gaps & References"]
+    Compile --> CacheSave["Save PASS Reports to Cache"]
     CacheSave --> End
 ```
 
@@ -126,7 +126,7 @@ adaptive-research-agent/
 
 ### Installation
 ```bash
-git clone https://github.com/your-username/Local-First-Adaptive-Research-Agent.git
+git clone https://github.com/hai-namm/Local-First-Adaptive-Research-Agent.git
 cd Local-First-Adaptive-Research-Agent/adaptive-research-agent
 
 python -m venv venv
@@ -199,7 +199,7 @@ Evaluated on a 15-question benchmark (`evaluation/datasets/benchmark_questions.j
 | **Total LLM Tokens (In / Out)** | 88,537 / 17,042 | 154,447 / 15,822 | 145,545 / 21,533 |
 | **Avg LLM Latency (Excl. PDF I/O)** | 20.26s | 13.56s | 21.20s |
 | **Avg Total Latency** | 65.49s | 43.57s | 44.71s |
-| **Estimated Cloud Cost (15 Queries)** | \$0.00000 | \$0.01702 | \$0.01428 |
+| **Estimated Cloud Cost (15 Queries)** | `$0.00000` | `$0.01702` | `$0.01428` |
 
 ### Router Control Comparison (12 Checklist Queries, 9/12 = 75.0% Cloud Budget)
 
@@ -213,7 +213,7 @@ Evaluated on a 15-question benchmark (`evaluation/datasets/benchmark_questions.j
 
 *Notes & Limitations:*
 - **Local-First Reliability vs. Router Efficiency**: Adaptive routing matches or exceeds Full Cloud on `Cited-Paper Recall` (`91.7%` vs `83.3%`), `Faithfulness` (`4.93/5` vs `4.73/5`), and `Citation Support` (`5.00/5`) with `0` fabricated citations, `0` contradictions, and `0` false abstentions while keeping `33.3%` of queries (`5/15`, including abstention traps `D9`/`D12` and factual/trap runs `D5`/`D13`/`D14`) completely on-device. However, on `n = 12` checklist-scored queries, the Adaptive Router roughly ties a random `75%`-cloud baseline (`78.5%` vs `78.8%`, `-0.3%`), because predictive complexity heuristics and Critic signals (`claim ↔ evidence` + entity checks) still escalate several local runs where strict extraction fails (`7/12` local-routed queries).
-- **Cost & Latency**: Saving ~\$0.0027 over 15 queries (`44.71s` vs `43.57s` avg latency) is negligible; the practical value of the architecture on 4GB VRAM is on-device privacy, zero-cost abstention on unmatched traps, and verifiable grounding rather than raw speed or bill reduction.
+- **Cost & Latency**: Saving `~$0.0027` over 15 queries (`44.71s` vs `43.57s` avg latency) is negligible; the practical value of the architecture on 4GB VRAM is on-device privacy, zero-cost abstention on unmatched traps, and verifiable grounding rather than raw speed or bill reduction.
 - **Small-Model Traps & Evaluation Scale**: `n = 15` remains a modest dev benchmark (`D14` on local 3B failed to explicitly refute an implicit premise without repeating false claims, triggering `1/3` false-premise miss on Adaptive vs `0/3` on Cloud); broader hold-out evaluation (`30+` queries) is required before generalizing statistical claims.
 
 ---
@@ -229,4 +229,4 @@ Evaluated on a 15-question benchmark (`evaluation/datasets/benchmark_questions.j
 ---
 
 ## License
-Distributed under the MIT License. See `LICENSE` for details.
+Distributed under the MIT License. See [LICENSE](LICENSE) for details.
