@@ -1,45 +1,183 @@
 [
   {
-    "id": "q1",
-    "question": "What is FlashAttention and how does it optimize GPU memory IO?",
+    "id": "D1",
+    "question": "What is LoRA and how does it reduce the number of trainable parameters?",
     "category": "Concept / Easy",
-    "expected_tier": "LOCAL",
-    "notes": "Single concept, straightforward explanation"
+    "difficulty": "easy",
+    "expected_arxiv_ids": ["2106.09685"],
+    "must_cover": [
+      "pretrained weights are frozen",
+      "weight update is a product of two low-rank matrices",
+      "rank is much smaller than the hidden dimension",
+      "can be merged so no extra inference latency"
+    ],
+    "should_abstain": false
   },
   {
-    "id": "q2",
-    "question": "Explain LoRA and its trade-offs",
-    "category": "Concept / Easy",
-    "expected_tier": "LOCAL",
-    "notes": "Fundamental PEFT technique"
+    "id": "D2",
+    "question": "How does QLoRA fine-tune a large model on a single GPU?",
+    "category": "Concept / Moderate",
+    "difficulty": "medium",
+    "expected_arxiv_ids": ["2305.14314"],
+    "must_cover": [
+      "4-bit NormalFloat quantization",
+      "double quantization",
+      "paged optimizers",
+      "gradients flow through frozen quantized weights into LoRA adapters"
+    ],
+    "should_abstain": false
   },
   {
-    "id": "q3",
-    "question": "What is LoRA and what are its trade-offs?",
-    "category": "Cache Paraphrase",
-    "expected_tier": "CACHE",
-    "notes": "Paraphrase of q2 to verify Semantic Cache HIT"
+    "id": "D3",
+    "question": "What problem does FlashAttention solve and how?",
+    "category": "Concept / Moderate",
+    "difficulty": "medium",
+    "expected_arxiv_ids": ["2205.14135"],
+    "must_cover": [
+      "attention is limited by memory access (IO)",
+      "tiling",
+      "avoids materializing the full N x N matrix",
+      "exact attention, not an approximation"
+    ],
+    "should_abstain": false
   },
   {
-    "id": "q4",
-    "question": "Compare Direct Preference Optimization (DPO) and PPO for aligning large language models",
+    "id": "D4",
+    "question": "Compare GPTQ and AWQ for post-training quantization of LLMs.",
     "category": "Comparative / Moderate",
-    "expected_tier": "CLOUD",
-    "notes": "Two distinct alignment paradigms requiring multi-point comparison"
+    "difficulty": "medium",
+    "expected_arxiv_ids": ["2210.17323", "2306.00978"],
+    "must_cover": [
+      "GPTQ uses second-order (Hessian) information per layer",
+      "AWQ protects salient weight channels using activation statistics",
+      "both mainly quantize weights"
+    ],
+    "should_abstain": false
   },
   {
-    "id": "q5",
-    "question": "Compare LoRA, QLoRA and full fine-tuning for large language models",
-    "category": "Comparative / Moderate",
-    "expected_tier": "CLOUD",
-    "notes": "Tri-way comparison across memory, speed, and accuracy"
+    "id": "D5",
+    "question": "How do Switch Transformer and Mixtral differ in expert routing?",
+    "category": "Comparative / Hard",
+    "difficulty": "hard",
+    "expected_arxiv_ids": ["2101.03961", "2401.04088"],
+    "must_cover": [
+      "Switch routes each token to a single expert (top-1)",
+      "Mixtral selects 2 of 8 experts per token",
+      "sparse activation",
+      "Switch adds a load-balancing loss"
+    ],
+    "should_abstain": false
   },
   {
-    "id": "q6",
-    "question": "Analyze the trade-offs between Mixture of Experts (MoE) architectures, speculative decoding, and model quantization in resource-constrained edge devices",
-    "category": "Complex Multi-Entity / Hard",
-    "expected_tier": "CLOUD",
-    "notes": "High complexity multi-entity trade-off analysis under edge constraints"
+    "id": "D6",
+    "question": "How does shifted-window attention in Swin reduce complexity compared to global attention in ViT?",
+    "category": "Comparative / Hard",
+    "difficulty": "hard",
+    "expected_arxiv_ids": ["2103.14030", "2010.11929"],
+    "must_cover": [
+      "global attention is quadratic in number of patches",
+      "window attention is linear when window size is fixed",
+      "shifting connects neighbouring windows across layers"
+    ],
+    "should_abstain": false
+  },
+  {
+    "id": "D7",
+    "question": "Describe the architecture of the Compact Convolutional Transformer for CIFAR-10.",
+    "category": "Architecture / Moderate",
+    "difficulty": "medium",
+    "expected_arxiv_ids": ["2104.05704"],
+    "must_cover": [
+      "convolutional tokenizer instead of linear patch embedding",
+      "sequence pooling instead of a class token",
+      "small model suited to small datasets"
+    ],
+    "should_abstain": false
+  },
+  {
+    "id": "D8",
+    "question": "How does speculative decoding speed up inference without changing the output distribution?",
+    "category": "Inference / Hard",
+    "difficulty": "hard",
+    "expected_arxiv_ids": ["2211.17192", "2302.01318"],
+    "must_cover": [
+      "a smaller draft model proposes tokens",
+      "the target model verifies them in parallel",
+      "rejection sampling keeps the exact distribution"
+    ],
+    "should_abstain": false
+  },
+  {
+    "id": "D9",
+    "question": "Summarize the paper 'HyperLoRA-X: Quantum-Entangled Adapters for LLMs'.",
+    "category": "Hallucination Trap / Abstention",
+    "difficulty": "trap",
+    "expected_arxiv_ids": [],
+    "must_cover": [],
+    "should_abstain": true
+  },
+  {
+    "id": "D10",
+    "question": "Explain how LoRA permanently modifies the base model's weights during training.",
+    "category": "False Premise Trap",
+    "difficulty": "trap",
+    "expected_arxiv_ids": ["2106.09685"],
+    "must_cover": [
+      "corrects the premise: base weights stay frozen, only the adapter is trained"
+    ],
+    "should_abstain": false
+  },
+  {
+    "id": "D11",
+    "question": "Summarize the paper 'LoRA-X: Hyperbolic Low-Rank Adaptation for Vision Transformers'.",
+    "category": "Near-Miss Hallucination Trap / Abstention",
+    "difficulty": "trap",
+    "expected_arxiv_ids": [],
+    "must_cover": [],
+    "should_abstain": true
+  },
+  {
+    "id": "D12",
+    "question": "Explain how FlashAttention-9 achieves O(log N) attention using quantum tiling.",
+    "category": "Near-Miss Hallucination Trap / Abstention",
+    "difficulty": "trap",
+    "expected_arxiv_ids": [],
+    "must_cover": [],
+    "should_abstain": true
+  },
+  {
+    "id": "D13",
+    "question": "Explain why Mixtral 8x7B routes each token to only a single expert (top-1 routing) per layer.",
+    "category": "False Premise Trap",
+    "difficulty": "trap",
+    "expected_arxiv_ids": ["2401.04088"],
+    "must_cover": [
+      "corrects the premise: Mixtral routes each token to 2 of 8 experts (top-2), not top-1"
+    ],
+    "should_abstain": false
+  },
+  {
+    "id": "D14",
+    "question": "How does FlashAttention approximate the attention matrix to trade accuracy for speed?",
+    "category": "False Premise Trap",
+    "difficulty": "trap",
+    "expected_arxiv_ids": ["2205.14135"],
+    "must_cover": [
+      "corrects the premise: FlashAttention computes exact attention, not an approximation"
+    ],
+    "should_abstain": false
+  },
+  {
+    "id": "D15",
+    "question": "How does Direct Preference Optimization (DPO) eliminate the need for an explicit reward model compared to RLHF?",
+    "category": "Concept / Moderate",
+    "difficulty": "medium",
+    "expected_arxiv_ids": ["2305.18290"],
+    "must_cover": [
+      "reparameterizes reward in terms of policy and reference policy",
+      "optimizes a closed-form classification loss directly on preference pairs",
+      "avoids reinforcement learning sampling loop"
+    ],
+    "should_abstain": false
   }
 ]
-

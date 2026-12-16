@@ -2,7 +2,6 @@ import sys
 import time
 from pathlib import Path
 
-# Thêm thư mục gốc vào sys.path để import src mượt mà
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
@@ -13,26 +12,25 @@ OUTPUT_PATH = PROJECT_ROOT / "research_report.md"
 
 
 def main() -> None:
-    # Trên Windows console mặc định là cp1252, không in được ký tự Unicode
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
-    question = "Compare LoRA, QLoRA and full fine-tuning for large language models"
-    if len(sys.argv) > 1:
-        question = " ".join(sys.argv[1:])
+    bypass_cache = "--no-cache" in sys.argv or "--bypass-cache" in sys.argv
+    clean_args = [a for a in sys.argv[1:] if a not in ("--no-cache", "--bypass-cache")]
 
-    print(f"\n=======================================================")
-    print(f"[Run Phase 6 - Semantic Cache + Adaptive Routing + Escalation]")
-    print(f"Question: {question}")
-    print(f"=======================================================\n")
+    question = "Compare LoRA, QLoRA and full fine-tuning for large language models"
+    if clean_args:
+        question = " ".join(clean_args)
+
+    print(f"[Research Engine] Starting research for query: '{question}' (bypass_cache={bypass_cache})")
 
     start_time = time.time()
-
     app = build_graph()
     initial_state = {
         "question": question,
         "iteration": 1,
         "max_iterations": 2,
         "escalated": False,
+        "bypass_cache": bypass_cache,
     }
 
     final_state = app.invoke(initial_state)
@@ -48,25 +46,20 @@ def main() -> None:
     total_iters = final_state.get("iteration", 1)
     escalated = final_state.get("escalated", False)
 
-    print(f"\n=======================================================")
-    print(f"[Done] Nghiên cứu hoàn tất trong {elapsed:.2f} giây!")
+    print(f"\n[Summary] Research completed in {elapsed:.2f}s")
     if cache_hit:
         sim = final_state.get("cached_similarity", 1.0)
         orig_q = final_state.get("cached_question", "")
-        print(f"-> Kết Quả: [🔥 SEMANTIC CACHE HIT]")
-        print(f"-> Độ tương đồng Cosine: {sim:.4f}")
-        print(f"-> Câu hỏi gốc được lưu: '{orig_q}'")
-        print(f"-> Tiết kiệm: 100% Token LLM & ArXiv/PDF Fetching!")
+        print(f"Status: Cache HIT (Cosine similarity: {sim:.4f})")
+        print(f"Original query: '{orig_q}'")
     else:
         init_tier = "LOCAL" if score < 0.55 else "CLOUD"
-        print(f"-> Kết Quả: [❄️ SEMANTIC CACHE MISS - Nghiên cứu mới hoàn tất]")
-        print(f"-> Predictive Routing: [{init_tier}] (Score: {score:.3f})")
-        print(f"-> Reactive Escalation: [{'CÓ - Leo thang lên CLOUD' if escalated else 'KHÔNG'}]")
-        print(f"-> Model Tier Cuối Cùng: [{final_tier}]")
-        print(f"-> Phán Quyết Critic: [{status}] (vòng #{total_iters})")
-        print(f"-> Đã lưu kết quả vào Semantic Cache cho các lần tra cứu sau.")
-    print(f"-> Báo Cáo Nghiên Cứu: {OUTPUT_PATH}")
-    print(f"=======================================================\n")
+        print(f"Status: Cache MISS (New research completed)")
+        print(f"Initial routing: [{init_tier}] (Complexity score: {score:.3f})")
+        print(f"Reactive escalation: {'Yes (escalated to Cloud)' if escalated else 'No'}")
+        print(f"Final tier: [{final_tier}]")
+        print(f"Critic audit verdict: [{status}] (total iterations: {total_iters})")
+    print(f"Report saved to: {OUTPUT_PATH}")
 
 
 if __name__ == "__main__":

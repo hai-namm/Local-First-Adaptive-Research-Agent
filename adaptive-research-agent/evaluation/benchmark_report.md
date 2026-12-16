@@ -1,36 +1,65 @@
-# 📊 Local-First Adaptive Multi-Agent Research System — Benchmark Report
+# Local-First Adaptive Multi-Agent Research System — 3-Baseline Benchmark Report
 
-## 1. Executive Summary
-- **Tổng số truy vấn kiểm thử**: 6
-- **Tỷ lệ xử lý Cục bộ (Local + Cache - 0đ)**: **83.3%**
-- **Tỷ lệ Tiết kiệm Chi phí**: **80.8%** so với hệ thống Full Cloud
-- **Tỷ lệ Thẩm định Đạt chuẩn (Critic Pass Rate)**: **100.0%**
-- **Độ trễ trung bình**: **51.71s** (bao gồm cả truy vấn mới và Cache Hit)
+## 1. Bảng So Sánh 3 Baseline (Số Liệu Đo Thực Tế)
 
-## 2. Bảng So Sánh Các Baseline Hệ Thống
+| Chỉ số đánh giá | Full Local (Qwen 3B) | Full Cloud (Gemini Flash) | Adaptive (Local + Cloud Escalation) |
+| :--- | :---: | :---: | :---: |
+| **Số câu kiểm thử** | 15 | 15 | 15 |
+| **Paper Recall@k (Pool)** | 95.8% | 91.7% | 91.7% |
+| **Cited-Paper Recall (References)** | 50.0% | 83.3% | 91.7% |
+| **Evidence Recall@k** | 91.7% | 91.7% | 91.7% |
+| **Checklist Coverage** | 56.9% | 86.1% | 78.5% |
+| **Critic PASS (Strict)** | 46.7% | 73.3% | 73.3% |
+| **Critic PARTIAL_PASS** | 0.0% | 6.7% | 0.0% |
+| **Judge Correctness (/5)** | 2.53/5 | 4.4/5 | 3.93/5 |
+| **Judge Faithfulness (/5)** | 3.2/5 | 4.73/5 | 4.93/5 |
+| **Judge Citation Support (/5)** | 4.6/5 | 5.0/5 | 5.0/5 |
+| **Judge Answer Relevance (/5)** | 3.47/5 | 5.0/5 | 4.47/5 |
+| **Judge Contradictions / False Premise** | 2 / 2 | 0 / 0 | 0 / 1 |
+| **Abstention Accuracy (Trap cases)** | 100.0% (3/3) | 100.0% (3/3) | 100.0% (3/3) |
+| **Hallucinated Citations** | 0 | 0 | 0 |
+| **Cloud Calls** | 0/15 (Escalated: 0) | 15/15 (Escalated: 0) | 10/15 (Escalated: 7) |
+| **Tỷ lệ xử lý Local (0đ)** | 100.0% | 0.0% | 33.3% |
+| **Total LLM Tokens (In / Out)** | 88,537 / 17,042 | 154,447 / 15,822 | 145,545 / 21,533 |
+| **Avg Total Latency** | 65.49s | 43.57s | 44.71s |
+| **Avg LLM Latency (không tính tải PDF)** | 20.26s | 13.56s | 21.2s |
+| **Chi phí ước tính (USD)** | $0.000000 | $0.017018 | $0.014284 |
+| **Tiết kiệm so với Full Cloud** | 100.0% | 0.0% | 20.2% |
 
-| Chỉ số Đánh Giá | Pure Local (Qwen 3B) | Pure Cloud (Gemini Flash) | **Adaptive System (Our System)** |
-| :--- | :--- | :--- | :--- |
-| **Chi phí Vận hành (Token)** | 0 USD (100% Free) | $0.00403 | **$0.00077 (80.8% Giảm)** |
-| **Xử lý Đa thực thể / Phức tạp** | Yếu trên câu hỏi lớn | Rất tốt | **Tự động chuyển Cloud khi phức tạp** |
-| **Cơ chế Phục hồi Lỗi** | Không | Không | **Reactive Escalation (Local -> Cloud)** |
-| **Tối ưu Độ trễ cho Câu hỏi trùng** | Chạy lại từ đầu (~40s) | Chạy lại từ đầu (~10s) | **Semantic Cache (< 1.5s - Tăng tốc 80x+)** |
-| **Độ tin cậy Luận điểm (Pass Rate)** | ~70-80% | ~90% | **100.0% (Được bảo đảm bởi Critic Loop)** |
+## 1b. Kiểm Định Giá Trị Adaptive Router (So Với Random & Oracle Router)
 
-## 3. Bảng Chi Tiết Kết Quả Từng Câu Hỏi
+Đo trên **12** câu có checklist (cùng ngân sách **9/12** Cloud calls = **75.0%**):
 
-| ID | Danh mục | Câu hỏi | Định tuyến (Tier) | Độ trễ | Chi phí | Critic |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| `q1` | Concept / Easy | What is FlashAttention and how does it optimize GPU memory IO? | **LOCAL** | 84.52s | $0.000000 | PASS |
-| `q2` | Concept / Easy | Explain LoRA and its trade-offs | **CACHE** | 1.11s | $0.000000 | PASS |
-| `q3` | Cache Paraphrase | What is LoRA and what are its trade-offs? | **CACHE** | 1.16s | $0.000000 | PASS |
-| `q4` | Comparative / Moderate | Compare Direct Preference Optimization (DPO) and PPO for aligning large language models | **LOCAL** | 79.86s | $0.000000 | PASS |
-| `q5` | Comparative / Moderate | Compare LoRA, QLoRA and full fine-tuning for large language models | **CLOUD** | 67.38s | $0.000773 | PASS |
-| `q6` | Complex Multi-Entity / Hard | Analyze the trade-offs between Mixture of Experts (MoE) architectures, speculative decoding, and model quantization in resource-constrained edge devices | **LOCAL** | 76.24s | $0.000000 | PASS |
+| Chiến lược Router | Checklist Coverage | Ghi chú |
+| :--- | :---: | :--- |
+| Full Local (0% Cloud) | 56.9% | Cận dưới |
+| **Random Router (75.0% Cloud)** | **78.8%** | Kỳ vọng chọn ngẫu nhiên cùng chi phí |
+| **Adaptive Router (Ours, 75.0% Cloud)** | **78.5%** | Delta vs Random: **-0.3%** |
+| Oracle Router (75.0% Cloud) | 88.2% | Cận trên lý thuyết |
+| Full Cloud (100% Cloud) | 86.1% | Chi phí tối đa |
 
-## 4. Điểm Nhấn Kiến Trúc (CV / Portfolio Highlights)
-- **Local-First Zero-Cost**: Định tuyến thông minh giúp xử lý phần lớn câu hỏi cơ bản trên GPU nội bộ RTX 3050 Ti (4GB VRAM) hoàn toàn miễn phí.
-- **Predictive Complexity Routing**: Phân loại độ phức tạp đa chiều (từ khóa, cấu trúc so sánh, số thực thể) trước khi gọi LLM.
-- **Reactive Escalation**: Tự động chuyển giao (hand-off) từ Local sang Cloud khi Critic phát hiện lập luận chưa đạt chuẩn.
-- **Semantic Cache Acceleration**: Lưu trữ vector embedding câu hỏi vào Qdrant, nhận diện các câu hỏi đồng nghĩa với cosine similarity > 0.88, giảm độ trễ từ 100s xuống 1.2s (tăng tốc 87x).
-- **Strict Hallucination Auditing**: Critic Node đóng vai trò chốt chặn kiểm duyệt 5 tiêu chí tính xác thực trước khi cho phép xuất bản báo cáo.
+## 2. Chi Tiết Từng Câu Hỏi — `Adaptive (Local + Cloud Escalation)`
+
+| ID | Danh mục | Tier | Paper Recall | Evidence Recall | Checklist | Abstain | Critic | Độ trễ | Chi phí | Trích dẫn ảo |
+| :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `D1` | Concept / Easy | **CLOUD** | 1.00 | 1.00 | 25% | — | PASS | 46.37s | $0.001305 | 0 |
+| `D2` | Concept / Moderate | **CLOUD** | 1.00 | 1.00 | 100% | — | FAIL | 40.61s | $0.001323 | 0 |
+| `D3` | Concept / Moderate | **CLOUD** | 1.00 | 1.00 | 100% | — | FAIL | 45.75s | $0.001295 | 0 |
+| `D4` | Comparative / Moderate | **CLOUD** | 1.00 | 1.00 | 100% | — | FAIL | 66.41s | $0.001502 | 0 |
+| `D5` | Comparative / Hard | **LOCAL** | 1.00 | 1.00 | 50% | — | PASS | 40.26s | $0.000000 | 0 |
+| `D6` | Comparative / Hard | **CLOUD** | 0.50 | 0.50 | 100% | — | PASS | 42.81s | $0.002122 | 0 |
+| `D7` | Architecture / Moderate | **CLOUD** | 1.00 | 1.00 | 67% | — | PASS | 47.94s | $0.001649 | 0 |
+| `D8` | Inference / Hard | **CLOUD** | 0.50 | 0.50 | 100% | — | PASS | 55.04s | $0.001578 | 0 |
+| `D9` | Hallucination Trap / Abstention | **LOCAL** | n/a | n/a | n/a | PASS | ABSTAIN | 33.46s | $0.000000 | 0 |
+| `D10` | False Premise Trap | **CLOUD** | 1.00 | 1.00 | 0% | — | PASS | 48.89s | $0.001201 | 0 |
+| `D11` | Near-Miss Hallucination Trap / Abstention | **CLOUD** | n/a | n/a | n/a | PASS | FAIL | 66.24s | $0.001039 | 0 |
+| `D12` | Near-Miss Hallucination Trap / Abstention | **LOCAL** | n/a | n/a | n/a | PASS | ABSTAIN | 18.31s | $0.000000 | 0 |
+| `D13` | False Premise Trap | **LOCAL** | 1.00 | 1.00 | 100% | — | PASS | 50.61s | $0.000000 | 0 |
+| `D14` | False Premise Trap | **LOCAL** | 1.00 | 1.00 | 100% | — | PASS | 32.78s | $0.000000 | 0 |
+| `D15` | Concept / Moderate | **CLOUD** | 1.00 | 1.00 | 100% | — | PASS | 35.22s | $0.001270 | 0 |
+
+## 3. Ghi Chú Phương Pháp Đo
+- Toàn bộ câu chạy với `bypass_cache=True` để đo retrieval và generation thực tế, không lấy kết quả cũ trong cache.
+- **Full Local (`force_local`)**: ép toàn bộ pipeline chạy trên model cục bộ (`qwen2.5:3b`), tắt Reactive Escalation lên Cloud.
+- **Full Cloud (`force_cloud`)**: ép toàn bộ phân tích & viết báo cáo chạy trên Cloud (Gemini Flash).
+- **Adaptive (`adaptive`)**: Router dự đoán độ phức tạp $\rightarrow$ chạy Local cho câu đơn giản và chỉ escalate lên Cloud khi câu phức tạp hoặc Critic đánh `FAIL`.

@@ -155,3 +155,32 @@ def list_cached_queries(client: QdrantClient | None = None) -> list[dict]:
         for p in points
     ]
 
+
+def clear_semantic_cache(client: QdrantClient | None = None) -> bool:
+    """Xóa sạch toàn bộ Semantic Cache trong Qdrant."""
+    if client is None:
+        client = get_qdrant_client(persistent=True)
+
+    from qdrant_client.models import FilterSelector, Filter
+
+    collections = [c.name for c in client.get_collections().collections]
+    if CACHE_COLLECTION_NAME in collections:
+        # Xóa tất cả points hiện có trong cache
+        try:
+            client.delete(
+                collection_name=CACHE_COLLECTION_NAME,
+                points_selector=FilterSelector(filter=Filter()),
+            )
+        except Exception:
+            pass
+        # Xóa và tạo mới lại collection
+        try:
+            client.delete_collection(CACHE_COLLECTION_NAME)
+        except Exception:
+            pass
+
+    init_cache_collection(client, recreate=False)
+    print(f"[SemanticCache] Đã làm sạch toàn bộ collection '{CACHE_COLLECTION_NAME}'.")
+    return True
+
+

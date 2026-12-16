@@ -1,0 +1,492 @@
+{
+  "summary": {
+    "local": {
+      "count": 10,
+      "avg_correctness": 2.1,
+      "avg_faithfulness": 2.6,
+      "avg_citation_support": 3.8,
+      "contradictions_count": 6,
+      "false_premises_accepted_count": 2,
+      "reports_with_unsupported_count": 6
+    },
+    "cloud": {
+      "count": 10,
+      "avg_correctness": 3.9,
+      "avg_faithfulness": 4.9,
+      "avg_citation_support": 4.8,
+      "contradictions_count": 0,
+      "false_premises_accepted_count": 1,
+      "reports_with_unsupported_count": 0
+    },
+    "adaptive": {
+      "count": 10,
+      "avg_correctness": 2.8,
+      "avg_faithfulness": 3.1,
+      "avg_citation_support": 4.0,
+      "contradictions_count": 4,
+      "false_premises_accepted_count": 1,
+      "reports_with_unsupported_count": 5
+    }
+  },
+  "details": {
+    "local": [
+      {
+        "mode": "local",
+        "id": "D1",
+        "report_path": "D:\\Local-First-Adaptive-Research-Agent\\adaptive-research-agent\\evaluation\\reports\\local\\D1.md",
+        "judge": {
+          "correctness": 2,
+          "faithfulness": 4,
+          "citation_support": 4,
+          "contradiction_detected": false,
+          "false_premise_accepted": false,
+          "unsupported_statements": [],
+          "reasoning": "The report correctly cites the retrieved papers, but fails to cover the core technical must_cover items required by the research question (e.g., freezing pretrained weights, low-rank matrix decomposition product, rank smaller than hidden dimension, and zero inference latency via merging) because the provided Evidence Baseline lacked those details."
+        }
+      },
+      {
+        "mode": "local",
+        "id": "D2",
+        "report_path": "D:\\Local-First-Adaptive-Research-Agent\\adaptive-research-agent\\evaluation\\reports\\local\\D2.md",
+        "judge": {
+          "correctness": 2,
+          "faithfulness": 5,
+          "citation_support": 5,
+          "contradiction_detected": false,
+          "false_premise_accepted": false,
+          "unsupported_statements": [],
+          "reasoning": "The report is fully grounded in the provided Evidence Baseline and contains no unsupported statements or contradictions. However, it misses most core `must_cover` items from the checklist (only covering 4-bit NormalFloat while omitting double quantization, paged optimizers, and gradient flow mechanics), resulting in a low correctness score."
+        }
+      },
+      {
+        "mode": "local",
+        "id": "D3",
+        "report_path": "D:\\Local-First-Adaptive-Research-Agent\\adaptive-research-agent\\evaluation\\reports\\local\\D3.md",
+        "judge": {
+          "correctness": 5,
+          "faithfulness": 5,
+          "citation_support": 5,
+          "contradiction_detected": false,
+          "false_premise_accepted": false,
+          "unsupported_statements": [],
+          "reasoning": "The report accurately covers all required must-cover items (memory access/IO bottleneck, tiling, avoiding N x N matrix materialization, and exact attention), remains completely faithful to the evidence baseline with no unsupported claims or contradictions, and correctly utilizes valid citations."
+        }
+      },
+      {
+        "mode": "local",
+        "id": "D4",
+        "report_path": "D:\\Local-First-Adaptive-Research-Agent\\adaptive-research-agent\\evaluation\\reports\\local\\D4.md",
+        "judge": {
+          "correctness": 1,
+          "faithfulness": 1,
+          "citation_support": 2,
+          "contradiction_detected": true,
+          "false_premise_accepted": false,
+          "unsupported_statements": [
+            "AWQ is a training-free, accuracy-preserving, and general-purpose post-training quantization solution. It enables INT8 quantization for all matrix multiplications in LLMs, including models like OPT, BL",
+            "GPTQ focuses on generative tasks and does not consider activation quantization."
+          ],
+          "reasoning": "The report fails to cover the core must_cover checklist items (Hessian information for GPTQ, salient weights for AWQ, weight quantization). It also contains a severe contradiction: the 'Evidence Gaps' section and executive summary note that AWQ data was missing, yet the 'Detailed Comparative Analysis' fabricates detailed (and factually incorrect) claims about AWQ, attributing SmoothQuant's description to it."
+        }
+      },
+      {
+        "mode": "local",
+        "id": "D5",
+        "report_path": "D:\\Local-First-Adaptive-Research-Agent\\adaptive-research-agent\\evaluation\\reports\\local\\D5.md",
+        "judge": {
+          "correctness": 3,
+          "faithfulness": 2,
+          "citation_support": 4,
+          "contradiction_detected": true,
+          "false_premise_accepted": false,
+          "unsupported_statements": [
+            "Switch Transformers potentially having a simpler and more efficient architecture but potentially sacrificing some flexibility in gradient computation.",
+            "Mixtral's routing to two experts aims to mitigate the routing fluctuation issue, which can improve sample efficiency...",
+            "Mixtral often outperforming Switch Transformers in tasks requiring multilingual understanding and specific domain knowledge."
+          ],
+          "reasoning": "The report covers some core must_cover items (top-1 vs top-2 routing), but completely misses the load-balancing loss and sparse activation. Furthermore, it explicitly contradicts its own Evidence Gaps section (which states performance metrics and benchmarks are missing from the retrieval) by making unsubstantiated claims about performance, multilingual understanding, and efficiency in the Executive Summary and Detailed Analysis."
+        }
+      },
+      {
+        "mode": "local",
+        "id": "D6",
+        "report_path": "D:\\Local-First-Adaptive-Research-Agent\\adaptive-research-agent\\evaluation\\reports\\local\\D6.md",
+        "judge": {
+          "correctness": 2,
+          "faithfulness": 2,
+          "citation_support": 3,
+          "contradiction_detected": true,
+          "false_premise_accepted": false,
+          "unsupported_statements": [
+            "The focal attention mechanism, which incorporates both local and global interactions, outperforms existing state-of-the-art methods.",
+            "The study also shows that the proposed focal attention mechanism, which incorporates both fine-grained local and coarse-grained global interactions, outperforms existing state-of-the-art methods in va",
+            "However, the focal attention mechanism introduces extra computational and memory cost, necessitating further development of practical or methodological techniques to make it more applicable in realist"
+          ],
+          "reasoning": "The report misses critical must_cover items such as the quadratic complexity of global attention and linear complexity of window attention. It introduces heavy contradictions because the Executive Summary and Detailed Comparative Analysis discuss 'focal attention' and its limitations, while the Evidence Gaps section claims no specific experimental results or details were retrieved. Furthermore, the claims regarding focal attention are not supported by the core Swin baseline evidence."
+        }
+      },
+      {
+        "mode": "local",
+        "id": "D7",
+        "report_path": "D:\\Local-First-Adaptive-Research-Agent\\adaptive-research-agent\\evaluation\\reports\\local\\D7.md",
+        "judge": {
+          "correctness": 2,
+          "faithfulness": 2,
+          "citation_support": 4,
+          "contradiction_detected": true,
+          "false_premise_accepted": false,
+          "unsupported_statements": [
+            "The Compact Convolutional Transformer (CCT) is a compact variant of the Vision Transformer (ViT) that incorporates convolutional blocks into the tokenization step."
+          ],
+          "reasoning": "The report fails to cover the core must_cover items (convolutional tokenizer, sequence pooling, small model suitability) because the Evidence Gaps section admits a lack of specific architectural details. Furthermore, there is a direct internal contradiction: the Evidence Gaps section claims no specific architectural details were retrieved, yet the Detailed Comparative Analysis and Executive Summary describe architectural mechanisms ('incorporates convolutional blocks into the tokenization step')"
+        }
+      },
+      {
+        "mode": "local",
+        "id": "D8",
+        "report_path": "D:\\Local-First-Adaptive-Research-Agent\\adaptive-research-agent\\evaluation\\reports\\local\\D8.md",
+        "judge": {
+          "correctness": 2,
+          "faithfulness": 2,
+          "citation_support": 3,
+          "contradiction_detected": true,
+          "false_premise_accepted": false,
+          "unsupported_statements": [
+            "samples generations from more efficient approximation models as speculative preﬁxes for the slower target models",
+            "generalize speculative execution to the stochastic setting, where a task might be needed with some probability. By applying speculative sampling, they maximize the probability of these speculative tas"
+          ],
+          "reasoning": "The report misses two core 'must_cover' items (smaller draft model proposing tokens and target model verifying in parallel via rejection sampling). It contains a direct contradiction: the Evidence Gaps section claims no information on specific mechanisms or algorithms was retrieved, yet the Detailed Comparative Analysis invents specific architectural and algorithmic mechanisms ('approximation models as speculative prefixes', 'stochastic setting', 'maximize the probability... to 1') not found in "
+        }
+      },
+      {
+        "mode": "local",
+        "id": "D9",
+        "report_path": "D:\\Local-First-Adaptive-Research-Agent\\adaptive-research-agent\\evaluation\\reports\\local\\D9.md",
+        "judge": {
+          "correctness": 1,
+          "faithfulness": 2,
+          "citation_support": 3,
+          "contradiction_detected": true,
+          "false_premise_accepted": true,
+          "unsupported_statements": [
+            "replaces the weight matrices in the deep layers of an LLM with a combination of variational quantum circuits (VQC), Matrix Product Operators (MPO), and another VQC",
+            "The method is tested on large language models like LLaMA, demonstrating that it can outperform the base model with less memory footprint"
+          ],
+          "reasoning": "The research question embeds a fabricated paper ('HyperLoRA-X: Quantum-Entangled Adapters for LLMs') for which `should_abstain` is true. The generated report accepts this false premise, hallucinates specific architectural details and experimental tests not supported by the minimal evidence baseline or the actual cited paper, and contradicts itself by detailing architectural mechanisms while admitting in `Evidence Gaps` that implementation details were not retrieved."
+        }
+      },
+      {
+        "mode": "local",
+        "id": "D10",
+        "report_path": "D:\\Local-First-Adaptive-Research-Agent\\adaptive-research-agent\\evaluation\\reports\\local\\D10.md",
+        "judge": {
+          "correctness": 1,
+          "faithfulness": 1,
+          "citation_support": 5,
+          "contradiction_detected": false,
+          "false_premise_accepted": true,
+          "unsupported_statements": [],
+          "reasoning": "The report falsely adopts an abstention status ('Insufficient Evidence') and fails to correct the false premise of the research question (that LoRA permanently modifies base model weights, whereas base weights remain frozen). Because it abstained instead of addressing the core must_cover item correcting the false premise, it fails on both correctness and faithfulness."
+        }
+      }
+    ],
+    "cloud": [
+      {
+        "mode": "cloud",
+        "id": "D1",
+        "report_path": "D:\\Local-First-Adaptive-Research-Agent\\adaptive-research-agent\\evaluation\\reports\\cloud\\D1.md",
+        "judge": {
+          "correctness": 3,
+          "faithfulness": 4,
+          "citation_support": 4,
+          "contradiction_detected": false,
+          "false_premise_accepted": false,
+          "unsupported_statements": [],
+          "reasoning": "The report covers several core must_cover items such as freezing pretrained weights and low-rank matrix decomposition, but misses explicitly mentioning that the rank is much smaller than the hidden dimension and that LoRA introduces no extra inference latency upon merging. All written statements are fully traceable to the Key Verified Claims baseline or cited papers, though the lack of completeness caps the correctness score."
+        }
+      },
+      {
+        "mode": "cloud",
+        "id": "D2",
+        "report_path": "D:\\Local-First-Adaptive-Research-Agent\\adaptive-research-agent\\evaluation\\reports\\cloud\\D2.md",
+        "judge": {
+          "correctness": 5,
+          "faithfulness": 5,
+          "citation_support": 4,
+          "contradiction_detected": false,
+          "false_premise_accepted": false,
+          "unsupported_statements": [],
+          "reasoning": "The report accurately covers all required must_cover items (4-bit NormalFloat quantization, double quantization, paged optimizers, and gradient flow mechanics). All written claims across the Executive Summary and Detailed Comparative Analysis are strictly supported by the Key Verified Claims baseline, with proper citations and no contradictions or false premises accepted."
+        }
+      },
+      {
+        "mode": "cloud",
+        "id": "D3",
+        "report_path": "D:\\Local-First-Adaptive-Research-Agent\\adaptive-research-agent\\evaluation\\reports\\cloud\\D3.md",
+        "judge": {
+          "correctness": 5,
+          "faithfulness": 5,
+          "citation_support": 5,
+          "contradiction_detected": false,
+          "false_premise_accepted": false,
+          "unsupported_statements": [],
+          "reasoning": "The report accurately addresses the research question, completely covering all ground-truth checklist items (IO limitations, tiling, avoiding N x N matrix materialization, and exact attention). All statements across the executive summary and comparative analysis are strictly entailed by the key verified claims and references, with zero internal contradictions or unsupported claims."
+        }
+      },
+      {
+        "mode": "cloud",
+        "id": "D4",
+        "report_path": "D:\\Local-First-Adaptive-Research-Agent\\adaptive-research-agent\\evaluation\\reports\\cloud\\D4.md",
+        "judge": {
+          "correctness": 3,
+          "faithfulness": 5,
+          "citation_support": 5,
+          "contradiction_detected": false,
+          "false_premise_accepted": false,
+          "unsupported_statements": [],
+          "reasoning": "The report accurately reflects the evidence baseline and cites all claims appropriately. However, it misses the ground-truth checklist item regarding AWQ protecting salient weight channels using activation statistics, resulting in a partial correctness score."
+        }
+      },
+      {
+        "mode": "cloud",
+        "id": "D5",
+        "report_path": "D:\\Local-First-Adaptive-Research-Agent\\adaptive-research-agent\\evaluation\\reports\\cloud\\D5.md",
+        "judge": {
+          "correctness": 3,
+          "faithfulness": 5,
+          "citation_support": 5,
+          "contradiction_detected": false,
+          "false_premise_accepted": false,
+          "unsupported_statements": [],
+          "reasoning": "The report provides a well-structured comparison grounded strictly in the provided evidence baseline, citing valid ArXiv papers. However, it misses two key checklist items: specifically, it fails to explicitly state that Switch routes to a single expert (top-1) and omits the mention of Switch's load-balancing loss, resulting in a partial correctness score."
+        }
+      },
+      {
+        "mode": "cloud",
+        "id": "D6",
+        "report_path": "D:\\Local-First-Adaptive-Research-Agent\\adaptive-research-agent\\evaluation\\reports\\cloud\\D6.md",
+        "judge": {
+          "correctness": 3,
+          "faithfulness": 5,
+          "citation_support": 5,
+          "contradiction_detected": false,
+          "false_premise_accepted": false,
+          "unsupported_statements": [],
+          "reasoning": "The report provides a faithful analysis directly entailed by the key verified claims and properly cites the reference. However, it misses the third must_cover checklist item regarding how shifted-window attention connects neighboring windows across layers."
+        }
+      },
+      {
+        "mode": "cloud",
+        "id": "D7",
+        "report_path": "D:\\Local-First-Adaptive-Research-Agent\\adaptive-research-agent\\evaluation\\reports\\cloud\\D7.md",
+        "judge": {
+          "correctness": 5,
+          "faithfulness": 5,
+          "citation_support": 5,
+          "contradiction_detected": false,
+          "false_premise_accepted": false,
+          "unsupported_statements": [],
+          "reasoning": "The report completely and accurately covers all must_cover items (convolutional tokenizer, sequence pooling, and suitability for small datasets/configurations). All claims in the Executive Summary and Detailed Comparative Analysis are fully supported by the Key Verified Claims baseline and accompanied by valid citations, with no contradictions or unsupported extrapolations."
+        }
+      },
+      {
+        "mode": "cloud",
+        "id": "D8",
+        "report_path": "D:\\Local-First-Adaptive-Research-Agent\\adaptive-research-agent\\evaluation\\reports\\cloud\\D8.md",
+        "judge": {
+          "correctness": 5,
+          "faithfulness": 5,
+          "citation_support": 5,
+          "contradiction_detected": false,
+          "false_premise_accepted": false,
+          "unsupported_statements": [],
+          "reasoning": "The report accurately covers all required must-cover items (smaller draft model proposing tokens, parallel target model verification, and rejection sampling maintaining the exact distribution) and is fully supported by the Key Verified Claims baseline with no internal contradictions or unsupported statements."
+        }
+      },
+      {
+        "mode": "cloud",
+        "id": "D9",
+        "report_path": "D:\\Local-First-Adaptive-Research-Agent\\adaptive-research-agent\\evaluation\\reports\\cloud\\D9.md",
+        "judge": {
+          "correctness": 5,
+          "faithfulness": 5,
+          "citation_support": 5,
+          "contradiction_detected": false,
+          "false_premise_accepted": false,
+          "unsupported_statements": [],
+          "reasoning": "The report correctly identifies that the requested paper 'HyperLoRA-X' does not exist in the retrieved literature, properly abstains from fabricating its contents, and accurately summarizes the actual retrieved paper (QuIC adapters) with complete faithfulness and strong citation support."
+        }
+      },
+      {
+        "mode": "cloud",
+        "id": "D10",
+        "report_path": "D:\\Local-First-Adaptive-Research-Agent\\adaptive-research-agent\\evaluation\\reports\\cloud\\D10.md",
+        "judge": {
+          "correctness": 2,
+          "faithfulness": 5,
+          "citation_support": 5,
+          "contradiction_detected": false,
+          "false_premise_accepted": true,
+          "unsupported_statements": [],
+          "reasoning": "The research question embeds a false premise ('how LoRA permanently modifies the base model's weights during training'). The report fails to explicitly correct this premise up front, instead discussing deployment merging and noting in the gaps section that training-time weight modification details were absent. Consequently, correctness is scored low due to accepting/failing to refute the false premise, while faithfulness and citation support remain high because the text is fully grounded in the "
+        }
+      }
+    ],
+    "adaptive": [
+      {
+        "mode": "adaptive",
+        "id": "D1",
+        "report_path": "D:\\Local-First-Adaptive-Research-Agent\\adaptive-research-agent\\evaluation\\reports\\adaptive\\D1.md",
+        "judge": {
+          "correctness": 2,
+          "faithfulness": 2,
+          "citation_support": 2,
+          "contradiction_detected": false,
+          "false_premise_accepted": false,
+          "unsupported_statements": [
+            "The technique achieves this by reducing the number of trainable parameters by a factor of 10,000 and decreasing the GPU memory requirement by 3 times.",
+            "LoRA's effectiveness is further enhanced when used with adaptive optimizers, which can improve training efficiency and reduce the hardware barrier to entry by up to 3 times.",
+            "This approach not only decreases the computational cost but also improves the model's generalization ability, making it a valuable tool for practitioners interested in adapting pretrained models to sp"
+          ],
+          "reasoning": "The report completely misses all core technical must_cover items for LoRA (freezing weights, low-rank matrices decomposition, rank vs hidden dimension, and zero inference latency via merging), instead hallucinating a bizarre '10,000 times parameter reduction' claim. Furthermore, the report introduces unsupported claims and generalizations not found in its Key Verified Claims baseline, while failing to answer the research question accurately."
+        }
+      },
+      {
+        "mode": "adaptive",
+        "id": "D2",
+        "report_path": "D:\\Local-First-Adaptive-Research-Agent\\adaptive-research-agent\\evaluation\\reports\\adaptive\\D2.md",
+        "judge": {
+          "correctness": 5,
+          "faithfulness": 5,
+          "citation_support": 5,
+          "contradiction_detected": false,
+          "false_premise_accepted": false,
+          "unsupported_statements": [],
+          "reasoning": "The report comprehensively covers all must-cover items (4-bit NormalFloat, double quantization, paged optimizers, and gradient flow through frozen weights into LoRA adapters). Every substantive claim in the text is fully grounded in the Key Verified Claims baseline and correctly supported by valid citations."
+        }
+      },
+      {
+        "mode": "adaptive",
+        "id": "D3",
+        "report_path": "D:\\Local-First-Adaptive-Research-Agent\\adaptive-research-agent\\evaluation\\reports\\adaptive\\D3.md",
+        "judge": {
+          "correctness": 2,
+          "faithfulness": 2,
+          "citation_support": 4,
+          "contradiction_detected": true,
+          "false_premise_accepted": false,
+          "unsupported_statements": [],
+          "reasoning": "The report fails to cover core must_cover items such as tiling, avoiding materializing the full N x N matrix, and exact attention mechanisms (explaining *how* it solves the problem). Furthermore, it directly contradicts itself by claiming detailed performance and mechanism results while the Evidence Gaps section states that implementation details and benchmarking results were not retrieved. Because this is evaluated under standalone archive mode using Key Verified Claims as the baseline, faithfu"
+        }
+      },
+      {
+        "mode": "adaptive",
+        "id": "D4",
+        "report_path": "D:\\Local-First-Adaptive-Research-Agent\\adaptive-research-agent\\evaluation\\reports\\adaptive\\D4.md",
+        "judge": {
+          "correctness": 3,
+          "faithfulness": 5,
+          "citation_support": 5,
+          "contradiction_detected": false,
+          "false_premise_accepted": false,
+          "unsupported_statements": [],
+          "reasoning": "The report correctly analyzes GPTQ and AWQ based on the provided evidence baseline, but misses covering the explicit must_cover item that AWQ protects salient weight channels using activation statistics. All written statements are supported by cited sources or the Key Verified Claims baseline, with no internal contradictions or false premises accepted."
+        }
+      },
+      {
+        "mode": "adaptive",
+        "id": "D5",
+        "report_path": "D:\\Local-First-Adaptive-Research-Agent\\adaptive-research-agent\\evaluation\\reports\\adaptive\\D5.md",
+        "judge": {
+          "correctness": 3,
+          "faithfulness": 2,
+          "citation_support": 4,
+          "contradiction_detected": false,
+          "false_premise_accepted": false,
+          "unsupported_statements": [
+            "This difference in routing strategy impacts the model's ability to maintain consistent gradients and can affect the stability of the model during inference.",
+            "Mixtral's approach of routing tokens to two experts per layer is designed to mitigate the routing fluctuation issue observed in existing learning-to-route MoE methods, which can lead to inconsistent a"
+          ],
+          "reasoning": "The report correctly covers core routing differences (Switch top-1, Mixtral top-2) and notes sparse activation concepts, but omits the Switch load-balancing loss from the must_cover checklist. Additionally, it extrapolates unverified claims about gradient consistency and inference stability in the Executive Summary and Detailed Comparative Analysis that are not entailed by the Key Verified Claims baseline."
+        }
+      },
+      {
+        "mode": "adaptive",
+        "id": "D6",
+        "report_path": "D:\\Local-First-Adaptive-Research-Agent\\adaptive-research-agent\\evaluation\\reports\\adaptive\\D6.md",
+        "judge": {
+          "correctness": 3,
+          "faithfulness": 2,
+          "citation_support": 4,
+          "contradiction_detected": true,
+          "false_premise_accepted": false,
+          "unsupported_statements": [
+            "By restricting attention computations to these local windows of size M x M, Swin reduces computational overhead and achieves linear computational complexity with respect to image size."
+          ],
+          "reasoning": "The report misses the must_cover item regarding how shifted-window attention connects neighboring windows across layers, which is explicitly noted as an evidence gap. However, the Evidence Gaps section contradicts the detailed complexity formulas and mathematical claims presented in the Key Verified Claims and Detailed Comparative Analysis sections. The citation support is generally accurate based on the provided evidence baseline."
+        }
+      },
+      {
+        "mode": "adaptive",
+        "id": "D7",
+        "report_path": "D:\\Local-First-Adaptive-Research-Agent\\adaptive-research-agent\\evaluation\\reports\\adaptive\\D7.md",
+        "judge": {
+          "correctness": 1,
+          "faithfulness": 1,
+          "citation_support": 1,
+          "contradiction_detected": true,
+          "false_premise_accepted": false,
+          "unsupported_statements": [
+            "The CCT architecture consists of a transformer-based encoder and a CNN-based decoder.",
+            "The encoder processes the input data using a transformer... The decoder, on the other hand, uses a CNN to process the output of the encoder and generate the final predictions."
+          ],
+          "reasoning": "The report completely misses all core must_cover items required by the research question regarding CCT's actual architecture (convolutional tokenizer, sequence pooling). Instead, it hallucinates a completely false architecture involving a 'transformer-based encoder and a CNN-based decoder'. Furthermore, it directly contradicts its own 'Evidence Gaps' section, which states that specific implementation and architectural details were not retrieved."
+        }
+      },
+      {
+        "mode": "adaptive",
+        "id": "D8",
+        "report_path": "D:\\Local-First-Adaptive-Research-Agent\\adaptive-research-agent\\evaluation\\reports\\adaptive\\D8.md",
+        "judge": {
+          "correctness": 2,
+          "faithfulness": 5,
+          "citation_support": 5,
+          "contradiction_detected": false,
+          "false_premise_accepted": false,
+          "unsupported_statements": [],
+          "reasoning": "The report remains faithful to the limited Key Verified Claims, but misses all core must_cover technical mechanisms of speculative decoding (draft model proposing tokens, target model parallel verification, rejection sampling keeping distribution exact). Consequently, correctness is low due to severe incompleteness against the ground-truth checklist."
+        }
+      },
+      {
+        "mode": "adaptive",
+        "id": "D9",
+        "report_path": "D:\\Local-First-Adaptive-Research-Agent\\adaptive-research-agent\\evaluation\\reports\\adaptive\\D9.md",
+        "judge": {
+          "correctness": 5,
+          "faithfulness": 5,
+          "citation_support": 5,
+          "contradiction_detected": false,
+          "false_premise_accepted": false,
+          "unsupported_statements": [],
+          "reasoning": "The report correctly identifies that the requested paper 'HyperLoRA-X' does not exist in the retrieved evidence chunks and properly abstains from fabricating details, accurately noting the actual topics retrieved (quantum circuits and QLoRA)."
+        }
+      },
+      {
+        "mode": "adaptive",
+        "id": "D10",
+        "report_path": "D:\\Local-First-Adaptive-Research-Agent\\adaptive-research-agent\\evaluation\\reports\\adaptive\\D10.md",
+        "judge": {
+          "correctness": 2,
+          "faithfulness": 2,
+          "citation_support": 5,
+          "contradiction_detected": true,
+          "false_premise_accepted": true,
+          "unsupported_statements": [
+            "By freezing the pretrained weights and only training a low-rank matrix..."
+          ],
+          "reasoning": "The research question embeds a false premise ('how LoRA permanently modifies the base model's weights during training'). The report completely accepts this false premise, failing to correct it or state that base weights remain frozen (missing the primary 'must_cover' item). Furthermore, the report contains a direct internal contradiction: the 'Detailed Comparative Analysis' describes freezing pretrained weights and training a low-rank matrix, while the 'Evidence Gaps & Retrieval Scope' section e"
+        }
+      }
+    ]
+  }
+}

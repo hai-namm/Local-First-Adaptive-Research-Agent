@@ -1,16 +1,12 @@
 import re
 
+from src.research.entity_extractor import extract_key_phrases
+
 REASONING_KEYWORDS = [
     "compare", "contrast", "trade-off", "tradeoff", "versus", "vs",
     "difference", "benchmark", "efficiency", "mechanism", "quantization",
     "scalability", "limitation", "privacy", "architectural", "mathematical",
     "so sánh", "đánh giá", "tối ưu", "cơ chế", "hiệu năng", "khác biệt"
-]
-
-TECHNICAL_ENTITIES = [
-    "lora", "qlora", "dora", "fine-tuning", "finetuning", "peft",
-    "transformer", "attention", "quantized", "int4", "int8", "fp16", "bf16",
-    "gpu", "memory", "vram", "throughput", "latency", "loss"
 ]
 
 
@@ -27,8 +23,10 @@ def extract_question_features(question: str, evidence: list[dict] = None) -> dic
     matched_reasoning = [kw for kw in REASONING_KEYWORDS if kw in clean_q]
     reasoning_score = min(len(matched_reasoning) / 3.0, 1.0)
 
-    # 2. Đo số lượng thực thể công nghệ cần so sánh (Multi-entity count)
-    matched_entities = [ent for ent in TECHNICAL_ENTITIES if ent in clean_q]
+    # 2. Đo số lượng thực thể/thuật ngữ cần so sánh (Multi-entity count).
+    #    Dùng extractor tất định, domain-agnostic thay vì danh sách ML hardcode.
+    #    Hoạt động với Switch Transformer/Mixtral, CCT, CRISPR, vật lý, toán...
+    matched_entities = extract_key_phrases(question)
     entity_score = min(len(matched_entities) / 3.0, 1.0)
 
     # 3. Đo khối lượng ngữ cảnh cần đọc (Context Volume)

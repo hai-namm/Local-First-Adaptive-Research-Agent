@@ -9,22 +9,25 @@ if str(PROJECT_ROOT) not in sys.path:
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+
 from apps.api.routes import router
+
+WEB_DIR = PROJECT_ROOT / "apps" / "web"
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    print("\n=======================================================")
-    print("🚀 Local-First Adaptive Research Agent API Server Starting")
-    print(f"📁 Workspace Root: {PROJECT_ROOT}")
-    print("🌐 Endpoints: /health | /api/research | /api/research/stream | /api/cache")
-    print("=======================================================\n")
+    print(f"[Server] Adaptive Research Agent server starting...")
+    print(f"[Server] Web Dashboard: http://127.0.0.1:8000")
+    print(f"[Server] API Docs:      http://127.0.0.1:8000/docs")
     yield
-    print("\n🛑 Local-First Adaptive Research Agent API Server Stopped.")
+    print(f"[Server] Adaptive Research Agent server stopped.")
 
 
 app = FastAPI(
-    title="Local-First Adaptive Multi-Agent Research System API",
+    title="Local-First Adaptive Multi-Agent Research System",
     version="1.0.0",
     description="Production-ready FastAPI service powering an autonomous, local-first research assistant with adaptive routing, reactive escalation, and semantic caching.",
     lifespan=lifespan,
@@ -39,11 +42,22 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Gắn router
+# Gắn static files nếu cần
+if WEB_DIR.exists():
+    app.mount("/static", StaticFiles(directory=str(WEB_DIR)), name="static")
+
+
+@app.get("/", response_class=FileResponse)
+def serve_dashboard():
+    """Phục vụ trực tiếp giao diện Web Dashboard tại trang chủ http://127.0.0.1:8000/"""
+    index_path = WEB_DIR / "index.html"
+    return FileResponse(index_path)
+
+
+# Gắn router API
 app.include_router(router)
 
 
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run("apps.api.main:app", host="127.0.0.1", port=8000, reload=False)
-

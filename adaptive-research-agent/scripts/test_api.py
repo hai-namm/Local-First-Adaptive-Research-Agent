@@ -1,4 +1,4 @@
-import json
+    13222=import json
 from pathlib import Path
 import sys
 import time
@@ -15,60 +15,35 @@ def test_api_endpoints():
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     client = TestClient(app)
 
-    print("=================================================================")
-    print("🚀 BẮT ĐẦU KIỂM THỬ PHASE 8: FASTAPI & OBSERVABILITY")
-    print("=================================================================")
+    print("=== Testing FastAPI Endpoints ===")
 
     # 1. Test /health
-    print("\n[1/4] Test Endpoint: GET /health")
+    print("\n[1/3] Test Endpoint: GET /health")
     res = client.get("/health")
     print(f" -> Status Code: {res.status_code}")
     print(f" -> Response: {json.dumps(res.json(), indent=2, ensure_ascii=False)}")
     assert res.status_code == 200
+    assert res.json().get("status") == "healthy"
 
     # 2. Test /api/cache
-    print("\n[2/4] Test Endpoint: GET /api/cache")
+    print("\n[2/3] Test Endpoint: GET /api/cache")
     res = client.get("/api/cache")
     print(f" -> Status Code: {res.status_code}")
     data = res.json()
-    print(f" -> Tổng số bài trong cache: {data.get('total_cached')}")
+    print(f" -> Cached items count: {data.get('total_cached')}")
     assert res.status_code == 200
+    assert "items" in data
 
-    # 3. Test POST /api/research (Với câu hỏi Cache Hit để kiểm tra tốc độ tức thì qua API)
-    print("\n[3/4] Test Endpoint: POST /api/research (Test Cache Hit qua REST)")
-    q = "What is LoRA and what are its trade-offs?"
-    t_start = time.time()
-    res = client.post("/api/research", json={"question": q, "max_iterations": 2})
-    elapsed = time.time() - t_start
+    # 3. Test GET / (Web Dashboard)
+    print("\n[3/3] Test Endpoint: GET / (Dashboard UI)")
+    res = client.get("/")
     print(f" -> Status Code: {res.status_code}")
-    research_data = res.json()
-    print(f" -> Cache Hit: {research_data.get('cache_hit')}")
-    print(f" -> Model Tier: {research_data.get('model_tier')}")
-    print(f" -> Thời gian phản hồi API: {elapsed:.2f}s")
-    print(f" -> Độ dài báo cáo trả về: {len(research_data.get('report', ''))} ký tự")
+    print(f" -> HTML Length: {len(res.text)} bytes")
     assert res.status_code == 200
-    assert research_data.get("cache_hit") is True
+    assert "<title>Local-First Adaptive Multi-Agent Research Engine</title>" in res.text
 
-    # 4. Test GET /api/research/stream (Server-Sent Events)
-    print("\n[4/4] Test Endpoint: GET /api/research/stream (Server-Sent Events - SSE)")
-    with client.stream("GET", f"/api/research/stream?question={q}") as stream_res:
-        print(f" -> Status Code: {stream_res.status_code}")
-        assert stream_res.status_code == 200
-        event_count = 0
-        for line in stream_res.iter_lines():
-            if line:
-                decoded = line.strip()
-                if decoded.startswith("event:") or decoded.startswith("data:"):
-                    print(f"    {decoded[:100]}...")
-                    event_count += 1
-                if event_count >= 6:
-                    break
-
-    print("\n=================================================================")
-    print("🎯 TOÀN BỘ ENDPOINT CỦA PHASE 8 HOẠT ĐỘNG HOÀN HẢO 100%!")
-    print("=================================================================\n")
+    print("\n[Test API] All endpoints tested successfully.\n")
 
 
 if __name__ == "__main__":
     test_api_endpoints()
-

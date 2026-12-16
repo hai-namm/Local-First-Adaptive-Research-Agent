@@ -2,23 +2,36 @@ from typing import TypedDict
 
 
 class ResearchState(TypedDict, total=False):
-    run_id: str              # Định danh phiên chạy duy nhất để cô lập retrieval
+    run_id: str
     question: str
+    key_terms: list[str]
     sub_questions: list[str]
+    retrieval_diag: dict
     papers: list[dict]
     evidence: list[dict]
     claims: list[dict]
     analysis: str
     critique: str
-    critic_status: str       # "PASS" hoặc "FAIL"
-    iteration: int           # Vòng lặp nghiên cứu hiện tại (1, 2, ...)
-    max_iterations: int      # Giới hạn tối đa (tránh loop vô hạn)
-    model_tier: str          # "LOCAL" hoặc "CLOUD" (Phase 4 Adaptive Routing)
-    complexity_score: float  # Điểm độ phức tạp 0.0 - 1.0
-    routing_reason: str      # Lý do giải thích vì sao chọn tier đó
-    escalated: bool          # Đã leo thang từ LOCAL lên CLOUD chưa (Phase 5)
-    escalation_reason: str   # Lý do kích hoạt Reactive Escalation
-    cache_hit: bool          # True nếu tìm thấy câu trả lời tương tự trong Semantic Cache (Phase 6)
-    cached_similarity: float # Cosine similarity score với câu hỏi gốc trong cache
-    cached_question: str     # Câu hỏi gốc đã được lưu trước đó
+    critic_status: str                 # "PASS" | "PARTIAL_PASS" | "FAIL" | "INFRA_ERROR"
+    critic_hard_failures: list[str]
+    uncovered_sub_questions: list[str]
+    grounding_coverage: float
+    iteration: int
+    max_iterations: int
+    model_tier: str                    # "LOCAL" | "CLOUD"
+    routing_mode: str                  # "adaptive" | "force_local" | "force_cloud"
+    complexity_score: float
+    routing_reason: str
+    escalated: bool
+    escalation_reason: str
+    bypass_cache: bool
+    cache_hit: bool
+    cached_similarity: float
+    cached_question: str
+    input_tokens: int
+    output_tokens: int
+    search_latency_s: float
+    grounded_sentence_ratio: float
+    dropped_sentences_count: int
+    writer_escalated: bool
     report: str

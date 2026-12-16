@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Local-First Adaptive Multi-Agent Research Engine</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Marked.js for Markdown Rendering -->
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#f0f9ff',
+              500: '#0284c7',
+              600: '#0369a1',
+              700: '#075985',
+              900: '#0c4a6e',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Custom scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
+    
+    /* Markdown Styles */
+    .prose h1 { font-size: 1.75rem; font-weight: 700; color: #f8fafc; margin-top: 1.5rem; margin-bottom: 0.75rem; border-bottom: 1px solid #334155; padding-bottom: 0.5rem; }
+    .prose h2 { font-size: 1.35rem; font-weight: 600; color: #38bdf8; margin-top: 1.25rem; margin-bottom: 0.5rem; }
+    .prose h3 { font-size: 1.1rem; font-weight: 600; color: #94a3b8; margin-top: 1rem; margin-bottom: 0.25rem; }
+    .prose p { margin-bottom: 0.75rem; line-height: 1.65; color: #cbd5e1; }
+    .prose ul, .prose ol { margin-left: 1.5rem; margin-bottom: 0.75rem; }
+    .prose li { margin-bottom: 0.35rem; color: #cbd5e1; list-style-type: disc; }
+    .prose strong { color: #f1f5f9; font-weight: 600; }
+    .prose a { color: #38bdf8; text-decoration: underline; }
+    .prose blockquote { border-left: 4px solid #0284c7; padding-left: 1rem; color: #94a3b8; font-style: italic; margin: 1rem 0; }
+    .prose code { background: #1e293b; color: #38bdf8; padding: 0.15rem 0.35rem; border-radius: 0.25rem; font-size: 0.875rem; font-family: monospace; }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen font-sans flex flex-col">
+
+  <!-- Navigation Bar -->
+  <header class="border-b border-slate-800 bg-slate-900/60 backdrop-blur-md sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
+      <div class="flex items-center space-x-3">
+        <div class="w-9 h-9 rounded-lg bg-sky-600 flex items-center justify-center font-bold text-white shadow-lg shadow-sky-500/20">
+          <i data-lucide="brain-circuit" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h1 class="text-base font-semibold tracking-tight text-white flex items-center gap-2">
+            Local-First Adaptive Research Agent
+            <span class="text-xs px-2 py-0.5 rounded-full bg-sky-950 text-sky-400 border border-sky-800">v1.0 Production</span>
+          </h1>
+          <p class="text-xs text-slate-400">Autonomous Literature Synthesis on Local 4GB GPU + Cloud Escalation</p>
+        </div>
+      </div>
+
+      <!-- Health Status Badges -->
+      <div class="flex items-center space-x-3 text-xs">
+        <div id="badge-ollama" class="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-800/80 border border-slate-700 text-slate-300">
+          <span class="w-2 h-2 rounded-full bg-slate-500 animate-pulse" id="dot-ollama"></span>
+          <span>Local Qwen 3B</span>
+        </div>
+        <div id="badge-qdrant" class="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-800/80 border border-slate-700 text-slate-300">
+          <span class="w-2 h-2 rounded-full bg-slate-500 animate-pulse" id="dot-qdrant"></span>
+          <span>Qdrant Vector DB</span>
+        </div>
+        <div id="badge-cloud" class="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-800/80 border border-slate-700 text-slate-300">
+          <span class="w-2 h-2 rounded-full bg-slate-500" id="dot-cloud"></span>
+          <span>Gemini Cloud</span>
+        </div>
+        <button onclick="openCacheModal()" class="flex items-center gap-1.5 px-3 py-1 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 transition">
+          <i data-lucide="database" class="w-3.5 h-3.5 text-sky-400"></i>
+          <span>Cache (<span id="cache-count">0</span>)</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-8 space-y-6">
+
+    <!-- Search Section -->
+    <section class="bg-slate-900/50 border border-slate-800 rounded-2xl p-6 shadow-xl backdrop-blur-sm">
+      <form id="research-form" onsubmit="startResearch(event)" class="space-y-4">
+        <div class="flex flex-col md:flex-row gap-3">
+          <div class="relative flex-1">
+            <i data-lucide="search" class="w-5 h-5 absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"></i>
+            <input 
+              id="query-input" 
+              type="text" 
+              placeholder="Enter a scientific question (e.g., 'Compare LoRA and QLoRA fine-tuning for LLMs')..." 
+              required
+              class="w-full pl-12 pr-4 py-3.5 bg-slate-950 border border-slate-700/80 rounded-xl text-slate-100 placeholder-slate-500 focus:outline-none focus:border-sky-500 focus:ring-1 focus:ring-sky-500 text-sm shadow-inner transition"
+            >
+          </div>
+          <button 
+            type="submit" 
+            id="submit-btn" 
+            class="px-6 py-3.5 bg-sky-600 hover:bg-sky-500 text-white font-medium rounded-xl flex items-center justify-center gap-2 text-sm shadow-lg shadow-sky-600/20 transition disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            <i data-lucide="sparkles" class="w-4 h-4"></i>
+            <span>Synthesize Research</span>
+          </button>
+        </div>
+
+        <!-- Sample Query Pills & Bypass Cache Option -->
+        <div class="flex items-center justify-between flex-wrap gap-2 text-xs text-slate-400 pt-1">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="font-medium text-slate-500">Quick Test:</span>
+            <button type="button" onclick="fillQuery('Compare LoRA, QLoRA and full fine-tuning for large language models')" class="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700/80 border border-slate-700 text-slate-300 transition">
+              LoRA vs QLoRA
+            </button>
+            <button type="button" onclick="fillQuery('How do Switch Transformer and Mixtral differ in expert routing')" class="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700/80 border border-slate-700 text-slate-300 transition">
+              Switch vs Mixtral
+            </button>
+            <button type="button" onclick="fillQuery('Explain the core trade-offs of Mamba state space models compared to standard Transformers')" class="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700/80 border border-slate-700 text-slate-300 transition">
+              Mamba vs Transformers
+            </button>
+            <button type="button" onclick="fillQuery('What is FlashAttention and how does it optimize GPU memory IO?')" class="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700/80 border border-slate-700 text-slate-300 transition">
+              FlashAttention
+            </button>
+          </div>
+          <label class="flex items-center gap-2 cursor-pointer select-none text-slate-300 hover:text-white bg-slate-950/60 border border-slate-800 px-3 py-1 rounded-lg">
+            <input type="checkbox" id="bypass-cache-checkbox" class="w-4 h-4 rounded bg-slate-900 border-slate-700 text-sky-500 focus:ring-sky-500">
+            <span class="text-xs font-medium">Bypass Cache (Force Re-run)</span>
+          </label>
+        </div>
+      </form>
+    </section>
+
+    <!-- Pipeline Visual Stepper (StateGraph Nodes) -->
+    <section id="stepper-section" class="bg-slate-900/40 border border-slate-800 rounded-2xl p-5 hidden">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-2">
+          <i data-lucide="network" class="w-4 h-4 text-sky-400"></i>
+          Multi-Agent StateGraph Execution Live
+        </h2>
+        <span id="live-timer" class="text-xs font-mono text-slate-400">0.0s</span>
+      </div>
+
+      <!-- Node Timeline -->
+      <div class="grid grid-cols-2 md:grid-cols-7 gap-2.5 text-xs">
+        <div id="node-cache_lookup" class="node-pill p-2.5 rounded-lg border border-slate-800 bg-slate-950/60 flex flex-col items-center text-center transition">
+          <i data-lucide="database" class="w-4 h-4 mb-1 text-slate-500"></i>
+          <span class="font-medium text-slate-400">Cache</span>
+          <span class="text-[10px] text-slate-500 node-status">Idle</span>
+        </div>
+        <div id="node-router" class="node-pill p-2.5 rounded-lg border border-slate-800 bg-slate-950/60 flex flex-col items-center text-center transition">
+          <i data-lucide="git-fork" class="w-4 h-4 mb-1 text-slate-500"></i>
+          <span class="font-medium text-slate-400">Router</span>
+          <span class="text-[10px] text-slate-500 node-status">Idle</span>
+        </div>
+        <div id="node-planner" class="node-pill p-2.5 rounded-lg border border-slate-800 bg-slate-950/60 flex flex-col items-center text-center transition">
+          <i data-lucide="list-todo" class="w-4 h-4 mb-1 text-slate-500"></i>
+          <span class="font-medium text-slate-400">Planner</span>
+          <span class="text-[10px] text-slate-500 node-status">Idle</span>
+        </div>
+        <div id="node-searcher" class="node-pill p-2.5 rounded-lg border border-slate-800 bg-slate-950/60 flex flex-col items-center text-center transition">
+          <i data-lucide="file-search" class="w-4 h-4 mb-1 text-slate-500"></i>
+          <span class="font-medium text-slate-400">Searcher</span>
+          <span class="text-[10px] text-slate-500 node-status">Idle</span>
+        </div>
+        <div id="node-analyzer" class="node-pill p-2.5 rounded-lg border border-slate-800 bg-slate-950/60 flex flex-col items-center text-center transition">
+          <i data-lucide="binary" class="w-4 h-4 mb-1 text-slate-500"></i>
+          <span class="font-medium text-slate-400">Analyzer</span>
+          <span class="text-[10px] text-slate-500 node-status">Idle</span>
+        </div>
+        <div id="node-critic" class="node-pill p-2.5 rounded-lg border border-slate-800 bg-slate-950/60 flex flex-col items-center text-center transition">
+          <i data-lucide="shield-check" class="w-4 h-4 mb-1 text-slate-500"></i>
+          <span class="font-medium text-slate-400">Critic</span>
+          <span class="text-[10px] text-slate-500 node-status">Idle</span>
+        </div>
+        <div id="node-writer" class="node-pill p-2.5 rounded-lg border border-slate-800 bg-slate-950/60 flex flex-col items-center text-center transition">
+          <i data-lucide="file-text" class="w-4 h-4 mb-1 text-slate-500"></i>
+          <span class="font-medium text-slate-400">Writer</span>
+          <span class="text-[10px] text-slate-500 node-status">Idle</span>
+        </div>
+      </div>
+
+      <!-- Live Stream Console Output -->
+      <div class="mt-4 bg-slate-950 border border-slate-800 rounded-lg p-3 font-mono text-xs max-h-36 overflow-y-auto space-y-1 text-slate-300" id="live-log">
+        <div class="text-slate-500">[System] Ready to start pipeline stream...</div>
+      </div>
+    </section>
+
+    <!-- Results Section -->
+    <section id="results-section" class="bg-slate-900/50 border border-slate-800 rounded-2xl overflow-hidden shadow-2xl hidden">
+      <!-- Result Metadata Header -->
+      <div class="border-b border-slate-800 px-6 py-4 bg-slate-900/90 flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <span id="tier-badge" class="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-950 text-emerald-400 border border-emerald-800">
+            LOCAL TIER (0$)
+          </span>
+          <span id="critic-badge" class="px-2.5 py-1 rounded-md text-xs font-medium bg-slate-800 text-slate-300 border border-slate-700">
+            Critic: PASS
+          </span>
+          <span id="latency-badge" class="text-xs text-slate-400 font-mono">
+            Elapsed: 0.0s
+          </span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="copyReport()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-slate-200 flex items-center gap-1.5 transition">
+            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+            <span id="copy-btn-text">Copy Markdown</span>
+          </button>
+          <button onclick="downloadReport()" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-xs text-white flex items-center gap-1.5 shadow transition">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+            <span>Download .md</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Tabs Navigation -->
+      <div class="border-b border-slate-800 px-6 bg-slate-950/40 flex gap-6 text-sm">
+        <button onclick="switchTab('report')" id="tab-btn-report" class="py-3 border-b-2 border-sky-500 text-sky-400 font-medium transition">
+          Full Technical Report
+        </button>
+        <button onclick="switchTab('claims')" id="tab-btn-claims" class="py-3 border-b-2 border-transparent text-slate-400 hover:text-slate-200 transition">
+          Verified Claims (<span id="claims-count">0</span>)
+        </button>
+      </div>
+
+      <!-- Tab 1: Rendered Report -->
+      <div id="tab-report" class="p-8 prose max-w-none text-slate-200">
+        <!-- Rendered markdown goes here -->
+      </div>
+
+      <!-- Tab 2: Verified Claims Grid -->
+      <div id="tab-claims" class="p-6 hidden">
+        <div id="claims-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Claim cards dynamically inserted -->
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Cache Modal -->
+  <div id="cache-modal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-2xl w-full max-h-[80vh] flex flex-col shadow-2xl">
+      <div class="px-6 py-4 border-b border-slate-800 flex items-center justify-between">
+        <div class="flex items-center gap-2 text-white font-semibold">
+          <i data-lucide="database" class="w-5 h-5 text-sky-400"></i>
+          <span>Semantic Research Cache Repository</span>
+        </div>
+        <div class="flex items-center gap-3">
+          <button onclick="clearAllCache()" class="px-3 py-1 bg-rose-900/40 hover:bg-rose-900/60 border border-rose-700/60 text-rose-300 text-xs rounded-lg transition flex items-center gap-1.5">
+            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            <span>Clear All Cache</span>
+          </button>
+          <button onclick="closeCacheModal()" class="text-slate-400 hover:text-white transition">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+      </div>
+      <div class="p-6 flex-1 overflow-y-auto space-y-3" id="cache-items-list">
+        <div class="text-center text-slate-500 py-8">Loading cache entries...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="border-t border-slate-800 py-6 text-center text-xs text-slate-500">
+    <p>Local-First Adaptive Multi-Agent Research System &bull; Built on LangGraph, Qdrant, Ollama, and Gemini API</p>
+  </footer>
+
+  <!-- Application Logic JS -->
+  <script>
+    let currentRawReport = "";
+    let eventSource = null;
+    let timerInterval = null;
+    let startTime = null;
+
+    // Check backend health on load
+    async function checkHealth() {
+      try {
+        const res = await fetch("/health");
+        const data = await res.json();
+        
+        // Ollama
+        const dotOllama = document.getElementById("dot-ollama");
+        if (data.ollama_ready) {
+          dotOllama.className = "w-2 h-2 rounded-full bg-emerald-400";
+        } else {
+          dotOllama.className = "w-2 h-2 rounded-full bg-rose-500";
+        }
+
+        // Qdrant
+        const dotQdrant = document.getElementById("dot-qdrant");
+        if (data.qdrant_ready) {
+          dotQdrant.className = "w-2 h-2 rounded-full bg-emerald-400";
+        } else {
+          dotQdrant.className = "w-2 h-2 rounded-full bg-rose-500";
+        }
+
+        // Gemini Cloud
+        const dotCloud = document.getElementById("dot-cloud");
+        if (data.gemini_configured) {
+          dotCloud.className = "w-2 h-2 rounded-full bg-emerald-400";
+        } else {
+          dotCloud.className = "w-2 h-2 rounded-full bg-amber-400";
+        }
+      } catch (err) {
+        console.warn("Backend not reachable yet", err);
+      }
+
+      // Load cache stats
+      fetchCacheCount();
+    }
+
+    async function fetchCacheCount() {
+      try {
+        const res = await fetch("/api/cache");
+        const data = await res.json();
+        document.getElementById("cache-count").innerText = data.total_cached || 0;
+      } catch (e) {}
+    }
+
+    function fillQuery(q) {
+      document.getElementById("query-input").value = q;
+    }
+
+    function setNodeStatus(nodeName, state, statusText) {
+      const el = document.getElementById(`node-${nodeName}`);
+      if (!el) return;
+      const statusSpan = el.querySelector(".node-status");
+      const icon = el.querySelector("i");
+
+      if (state === "active") {
+        el.className = "node-pill p-2.5 rounded-lg border border-sky-500 bg-sky-950/40 flex flex-col items-center text-center ring-1 ring-sky-500";
+        if (statusSpan) {
+          statusSpan.innerText = statusText || "Running...";
+          statusSpan.className = "text-[10px] text-sky-400 font-medium animate-pulse";
+        }
+      } else if (state === "completed") {
+        el.className = "node-pill p-2.5 rounded-lg border border-emerald-800 bg-emerald-950/30 flex flex-col items-center text-center";
+        if (statusSpan) {
+          statusSpan.innerText = statusText || "Done";
+          statusSpan.className = "text-[10px] text-emerald-400";
+        }
+      } else if (state === "escalated") {
+        el.className = "node-pill p-2.5 rounded-lg border border-amber-600 bg-amber-950/40 flex flex-col items-center text-center ring-1 ring-amber-500";
+        if (statusSpan) {
+          statusSpan.innerText = statusText || "Escalated";
+          statusSpan.className = "text-[10px] text-amber-400 font-semibold";
+        }
+      }
+    }
+
+    function resetNodes() {
+      const nodes = ["cache_lookup", "router", "planner", "searcher", "analyzer", "critic", "writer"];
+      nodes.forEach(n => {
+        const el = document.getElementById(`node-${n}`);
+        if (el) {
+          el.className = "node-pill p-2.5 rounded-lg border border-slate-800 bg-slate-950/60 flex flex-col items-center text-center transition";
+          const s = el.querySelector(".node-status");
+          if (s) {
+            s.innerText = "Idle";
+            s.className = "text-[10px] text-slate-500";
+          }
+        }
+      });
+      document.getElementById("live-log").innerHTML = "";
+    }
+
+    function logMessage(text, color = "text-slate-300") {
+      const log = document.getElementById("live-log");
+      const line = document.createElement("div");
+      line.className = color;
+      const timeStr = new Date().toLocaleTimeString();
+      line.innerText = `[${timeStr}] ${text}`;
+      log.appendChild(line);
+      log.scrollTop = log.scrollHeight;
+    }
+
+    function startResearch(e) {
+      e.preventDefault();
+      const question = document.getElementById("query-input").value.trim();
+      if (!question) return;
+
+      const submitBtn = document.getElementById("submit-btn");
+      submitBtn.disabled = true;
+
+      document.getElementById("stepper-section").classList.remove("hidden");
+      document.getElementById("results-section").classList.add("hidden");
+      resetNodes();
+
+      startTime = Date.now();
+      clearInterval(timerInterval);
+      timerInterval = setInterval(() => {
+        const secs = ((Date.now() - startTime) / 1000).toFixed(1);
+        document.getElementById("live-timer").innerText = `${secs}s`;
+      }, 100);
+
+      logMessage(`Initiating research task: "${question}"`, "text-sky-400 font-semibold");
+
+      if (eventSource) {
+        eventSource.close();
+      }
+
+      const bypass = document.getElementById("bypass-cache-checkbox")?.checked || false;
+      const streamUrl = `/api/research/stream?question=${encodeURIComponent(question)}&bypass_cache=${bypass}`;
+      eventSource = new EventSource(streamUrl);
+
+      eventSource.addEventListener("start", (ev) => {
+        logMessage("Pipeline connection established.", "text-emerald-400");
+      });
+
+      eventSource.addEventListener("node_update", (ev) => {
+        try {
+          const data = JSON.parse(ev.data);
+          const node = data.node;
+          const msg = data.message || `Node ${node} completed`;
+
+          if (node === "cache_lookup") {
+            if (data.cache_hit) {
+              setNodeStatus("cache_lookup", "completed", "Cache Hit");
+              logMessage(msg, "text-emerald-400 font-bold");
+            } else {
+              setNodeStatus("cache_lookup", "completed", "Miss");
+              logMessage(msg, "text-slate-400");
+            }
+          } else if (node === "router") {
+            setNodeStatus("router", "completed", data.tier);
+            logMessage(msg, "text-sky-300");
+          } else if (node === "planner") {
+            setNodeStatus("planner", "completed", "Planned");
+            logMessage(msg, "text-slate-300");
+          } else if (node === "searcher") {
+            setNodeStatus("searcher", "completed", `${data.papers_count || 0} papers`);
+            logMessage(msg, "text-slate-300");
+          } else if (node === "analyzer") {
+            setNodeStatus("analyzer", "completed", `${data.claims_count || 0} claims`);
+            logMessage(msg, "text-slate-300");
+          } else if (node === "critic") {
+            const pass = data.status === "PASS";
+            setNodeStatus("critic", pass ? "completed" : "escalated", data.status);
+            logMessage(msg, pass ? "text-emerald-400" : "text-amber-400");
+          } else if (node === "escalate") {
+            setNodeStatus("critic", "escalated", "Escalated");
+            logMessage(msg, "text-amber-400 font-bold");
+          } else if (node === "writer") {
+            setNodeStatus("writer", "completed", "Generated");
+            logMessage(msg, "text-emerald-300 font-semibold");
+          }
+        } catch (err) {
+          console.error("Error parsing node update", err);
+        }
+      });
+
+      eventSource.addEventListener("complete", (ev) => {
+        clearInterval(timerInterval);
+        submitBtn.disabled = false;
+        eventSource.close();
+
+        try {
+          const finalData = JSON.parse(ev.data);
+          renderResults(finalData);
+          logMessage("Research report completed successfully!", "text-emerald-400 font-bold");
+          fetchCacheCount();
+        } catch (err) {
+          console.error("Error rendering completion", err);
+        }
+      });
+
+      eventSource.addEventListener("pipeline_error", (ev) => {
+        clearInterval(timerInterval);
+        submitBtn.disabled = false;
+        eventSource.close();
+        try {
+          const errData = JSON.parse(ev.data);
+          logMessage(errData.message || "An error occurred during pipeline execution.", "text-rose-400 font-semibold");
+        } catch (e) {
+          logMessage("Execution error occurred in pipeline.", "text-rose-400 font-semibold");
+        }
+      });
+
+      eventSource.onerror = (err) => {
+        clearInterval(timerInterval);
+        submitBtn.disabled = false;
+        eventSource.close();
+        logMessage("Stream connection terminated or error encountered.", "text-rose-400");
+      };
+    }
+
+    function renderResults(data) {
+      document.getElementById("results-section").classList.remove("hidden");
+      currentRawReport = data.report || "";
+
+      // Tier badge
+      const tierBadge = document.getElementById("tier-badge");
+      if (data.cache_hit) {
+        tierBadge.className = "px-3 py-1 rounded-full text-xs font-semibold bg-emerald-950 text-emerald-400 border border-emerald-800";
+        tierBadge.innerText = "SEMANTIC CACHE HIT (0 USD)";
+      } else if (data.model_tier && data.model_tier.includes("CLOUD")) {
+        tierBadge.className = "px-3 py-1 rounded-full text-xs font-semibold bg-purple-950 text-purple-300 border border-purple-800";
+        tierBadge.innerText = "CLOUD TIER (Gemini Flash)";
+      } else {
+        tierBadge.className = "px-3 py-1 rounded-full text-xs font-semibold bg-sky-950 text-sky-400 border border-sky-800";
+        tierBadge.innerText = "LOCAL TIER (Qwen 3B - 0$)";
+      }
+
+      // Critic Badge
+      const criticBadge = document.getElementById("critic-badge");
+      criticBadge.innerText = `Critic: ${data.critic_status || "PASS"}`;
+
+      // Latency Badge
+      const latencyBadge = document.getElementById("latency-badge");
+      latencyBadge.innerText = `Elapsed: ${data.latency_seconds || 0}s`;
+
+      // Markdown Render
+      document.getElementById("tab-report").innerHTML = marked.parse(currentRawReport);
+
+      // Render Claims
+      const claims = data.claims || [];
+      document.getElementById("claims-count").innerText = claims.length;
+      const claimsGrid = document.getElementById("claims-grid");
+      claimsGrid.innerHTML = "";
+
+      if (claims.length === 0) {
+        claimsGrid.innerHTML = `<div class="text-slate-500 text-sm col-span-2 py-4">No verified claims extracted.</div>`;
+      } else {
+        claims.forEach((c, idx) => {
+          const card = document.createElement("div");
+          card.className = "bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-2";
+          card.innerHTML = `
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-sky-400">Claim #${idx + 1}</span>
+              <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-300">${c.source || "arXiv"}</span>
+            </div>
+            <p class="text-sm font-medium text-slate-200">${c.claim || ""}</p>
+            ${c.evidence ? `<blockquote class="text-xs text-slate-400 border-l-2 border-slate-700 pl-2.5 py-1 italic">"${c.evidence}"</blockquote>` : ""}
+          `;
+          claimsGrid.appendChild(card);
+        });
+      }
+
+      // Scroll smoothly to results
+      document.getElementById("results-section").scrollIntoView({ behavior: 'smooth' });
+      lucide.createIcons();
+    }
+
+    function switchTab(tab) {
+      const tabReport = document.getElementById("tab-report");
+      const tabClaims = document.getElementById("tab-claims");
+      const btnReport = document.getElementById("tab-btn-report");
+      const btnClaims = document.getElementById("tab-btn-claims");
+
+      if (tab === "report") {
+        tabReport.classList.remove("hidden");
+        tabClaims.classList.add("hidden");
+        btnReport.className = "py-3 border-b-2 border-sky-500 text-sky-400 font-medium transition";
+        btnClaims.className = "py-3 border-b-2 border-transparent text-slate-400 hover:text-slate-200 transition";
+      } else {
+        tabReport.classList.add("hidden");
+        tabClaims.classList.remove("hidden");
+        btnClaims.className = "py-3 border-b-2 border-sky-500 text-sky-400 font-medium transition";
+        btnReport.className = "py-3 border-b-2 border-transparent text-slate-400 hover:text-slate-200 transition";
+      }
+    }
+
+    function copyReport() {
+      if (!currentRawReport) return;
+      navigator.clipboard.writeText(currentRawReport);
+      const textSpan = document.getElementById("copy-btn-text");
+      textSpan.innerText = "Copied!";
+      setTimeout(() => textSpan.innerText = "Copy Markdown", 2000);
+    }
+
+    function downloadReport() {
+      if (!currentRawReport) return;
+      const blob = new Blob([currentRawReport], { type: "text/markdown" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `research_report_${Date.now()}.md`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    async function openCacheModal() {
+      const modal = document.getElementById("cache-modal");
+      modal.classList.remove("hidden");
+      const listContainer = document.getElementById("cache-items-list");
+      listContainer.innerHTML = '<div class="text-center text-slate-500 py-8">Loading cache entries...</div>';
+
+      try {
+        const res = await fetch("/api/cache");
+        const data = await res.json();
+        const items = data.items || [];
+
+        if (items.length === 0) {
+          listContainer.innerHTML = '<div class="text-center text-slate-500 py-8">No cached research sessions yet.</div>';
+          return;
+        }
+
+        listContainer.innerHTML = "";
+        items.forEach(item => {
+          const row = document.createElement("div");
+          row.className = "bg-slate-950 border border-slate-800 rounded-xl p-3.5 flex items-center justify-between gap-4 hover:border-slate-700 transition";
+          row.innerHTML = `
+            <div class="space-y-1">
+              <div class="text-sm font-medium text-slate-200">${item.question}</div>
+              <div class="text-xs text-slate-500 font-mono">Tier: ${item.model_tier} &bull; Hits: ${item.hit_count} &bull; ${new Date(item.created_at).toLocaleDateString()}</div>
+            </div>
+            <button onclick="fillQuery('${item.question.replace(/'/g, "\\'")}'); closeCacheModal();" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-sky-400 border border-slate-700 shrink-0 transition">
+              Load Query
+            </button>
+          `;
+          listContainer.appendChild(row);
+        });
+      } catch (err) {
+        listContainer.innerHTML = `<div class="text-center text-rose-400 py-8">Error loading cache data: ${err.message}</div>`;
+      }
+      lucide.createIcons();
+    }
+
+    async function clearAllCache() {
+      if (!confirm("Are you sure you want to clear all semantic research cache entries?")) return;
+      try {
+        const res = await fetch("/api/cache", { method: "DELETE" });
+        if (res.ok) {
+          fetchCacheCount();
+          openCacheModal();
+        } else {
+          alert("Failed to clear cache.");
+        }
+      } catch (err) {
+        alert("Error clearing cache: " + err.message);
+      }
+    }
+
+    function closeCacheModal() {
+      document.getElementById("cache-modal").classList.add("hidden");
+    }
+
+    // Initialize on load
+    document.addEventListener("DOMContentLoaded", () => {
+      checkHealth();
+      lucide.createIcons();
+    });
+  </script>
+</body>
+</html>
+

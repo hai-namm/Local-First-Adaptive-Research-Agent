@@ -7,6 +7,7 @@ def should_escalate(state: ResearchState) -> bool:
     Điều kiện:
     - Đang chạy ở tier LOCAL
     - Critic đánh giá FAIL (Local model phân tích chưa đạt hoặc thiếu bằng chứng quan trọng)
+    - Chưa từng escalate trước đó
     """
     current_tier = state.get("model_tier", "LOCAL").upper()
     critic_status = state.get("critic_status", "PASS").upper()
@@ -17,23 +18,18 @@ def should_escalate(state: ResearchState) -> bool:
 
 def escalate_node(state: ResearchState) -> dict:
     """
-    Escalation Node (Phase 5):
+    Escalation Node:
     Kích hoạt khi mô hình Local không vượt qua được bài kiểm tra của Critic.
-    Tự động nâng cấp quyền xử lý lên CLOUD (Gemini 3.5 Flash Lite) để giải quyết dứt điểm.
+    Tự động chuyển giao quyền xử lý lên CLOUD (Gemini API).
     """
     current_iter = state.get("iteration", 1)
-    critique = state.get("critique", "")
 
     reason = (
-        f"Mô hình Local Qwen 3B bị Critic đánh giá FAIL ở vòng lặp #{current_iter}. "
-        f"Kích hoạt Reactive Escalation -> Nâng cấp quyền suy luận lên CLOUD (Gemini API)!"
+        f"Local model failed validation at iteration #{current_iter}. "
+        f"Escalating reasoning authority to Cloud tier (Gemini)."
     )
 
-    print(f"\n⚡ =======================================================")
-    print(f"⚡ [REACTIVE ESCALATION KÍCH HOẠT!]")
-    print(f"⚡ Chuyển đổi Model Tier: [LOCAL] ---> [CLOUD]")
-    print(f"⚡ Lý do: {reason}")
-    print(f"⚡ =======================================================\n")
+    print(f"[Escalation] Tier switched: LOCAL -> CLOUD (Reason: {reason})")
 
     return {
         "model_tier": "CLOUD",

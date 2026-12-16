@@ -5,13 +5,15 @@ from src.graph.state import ResearchState
 def cache_lookup_node(state: ResearchState) -> dict:
     """
     Node tra cứu Semantic Cache trước khi khởi động bất kỳ tác tử hay LLM nào:
+    - Nếu bypass_cache == True -> Bỏ qua cache để ép chạy mới.
     - Nếu câu hỏi tương tự đã có kết quả -> Cache HIT -> Trả về kết quả ngay lập tức.
     - Nếu chưa có -> Cache MISS -> Tiếp tục chuyển sang Router.
     """
-    question = state.get("question", "").strip()
-    print(f"\n=======================================================")
-    print(f"[Semantic Cache] Đang kiểm tra Cache cho câu hỏi: '{question}'...")
+    if state.get("bypass_cache"):
+        print("[SemanticCache] Bypass requested -> Skipping cache lookup.")
+        return {"cache_hit": False}
 
+    question = state.get("question", "").strip()
     cached = lookup_semantic_cache(question, threshold=0.88)
 
     if cached:
@@ -20,11 +22,7 @@ def cache_lookup_node(state: ResearchState) -> dict:
         tier = cached.get("model_tier", "LOCAL")
         hit_count = cached.get("hit_count", 1)
 
-        print(f"[Semantic Cache] 🔥 CACHE HIT! (Độ tương đồng: {similarity:.4f} >= 0.88)")
-        print(f" -> Khớp với câu hỏi đã lưu: '{original_q}'")
-        print(f" -> Nguồn sinh ban đầu: [{tier}] | Lượt tái sử dụng: #{hit_count}")
-        print(f" -> Bỏ qua toàn bộ Router, Searcher, PDF Parsing, LLM để trả về báo cáo ngay!")
-        print(f"=======================================================\n")
+        print(f"[SemanticCache] HIT (similarity: {similarity:.4f} >= 0.88) | Matching query: '{original_q}' | Tier: {tier} | Hit count: #{hit_count}")
 
         return {
             "cache_hit": True,
@@ -36,9 +34,7 @@ def cache_lookup_node(state: ResearchState) -> dict:
             "model_tier": f"CACHE ({tier})",
         }
 
-    print(f"[Semantic Cache] ❄️ CACHE MISS (Chưa có câu hỏi tương tự trong Cache).")
-    print(f" -> Chuyển luồng sang Adaptive Router để bắt đầu nghiên cứu mới.")
-    print(f"=======================================================\n")
+    print(f"[SemanticCache] MISS | No matching query found for: '{question}'")
     return {"cache_hit": False}
 
 
@@ -48,7 +44,13 @@ def cache_save_node(state: ResearchState) -> dict:
     Không lưu nếu phiên này là Cache HIT.
     """
     if state.get("cache_hit"):
-        return {}
+        return {"cache_saved": False}
+
+    # Chỉ PASS đầy đủ mới được tái sử dụng như một câu trả lời hoàn chỉnh.
+    critic_status = str(state.get("critic_status", "PASS")).upper()
+    if critic_status != "PASS":
+        print(f"[SemanticCache] Skip save: critic_status={critic_status} is not cacheable.")
+        return {"cache_saved": False}
 
     question = state.get("question", "").strip()
     report = state.get("report", "").strip()
@@ -56,6 +58,7 @@ def cache_save_node(state: ResearchState) -> dict:
     papers = state.get("papers", [])
     tier = state.get("model_tier", "LOCAL")
 
+    saved = False
     if question and report:
         try:
             save_semantic_cache(
@@ -65,8 +68,8 @@ def cache_save_node(state: ResearchState) -> dict:
                 sources=papers,
                 model_tier=tier,
             )
+            saved = True
         except Exception as e:
-            print(f"[Semantic Cache] Lỗi lưu cache: {e}")
+            print(f"[SemanticCache] Error saving cache: {e}")
 
-    return {}
-
+    return {"cache_saved": saved}

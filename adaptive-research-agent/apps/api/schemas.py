@@ -5,6 +5,7 @@ from pydantic import BaseModel, Field
 class ResearchRequest(BaseModel):
     question: str = Field(..., description="Câu hỏi nghiên cứu khoa học cần trả lời")
     max_iterations: int = Field(2, ge=1, le=5, description="Số vòng lặp nghiên cứu tối đa")
+    bypass_cache: bool = Field(False, description="Bỏ qua cache để chạy mới toàn bộ")
 
 
 class ClaimItem(BaseModel):
