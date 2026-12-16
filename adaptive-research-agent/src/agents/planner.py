@@ -1,14 +1,14 @@
-import re
 from pathlib import Path
+import re
+
 from src.graph.state import ResearchState
 from src.models.local import get_local_model
-from src.research.entity_extractor import extract_key_phrases, extract_technical_entities
+from src.research.entity_extractor import extract_key_phrases
 from src.validation.grounding import term_in_text
 
 PROMPT_PATH = Path(__file__).resolve().parents[2] / "prompts" / "planner.txt"
 with open(PROMPT_PATH, "r", encoding="utf-8") as f:
     PLANNER_PROMPT_TEMPLATE = f.read()
-
 
 _PLANNER_STOP_PROPER = {
     "How", "What", "Why", "When", "Where", "Which", "Who",
@@ -20,39 +20,34 @@ _PLANNER_STOP_PROPER = {
 
 
 def _parse_planner_response(content: str, question: str) -> tuple[list[str], list[str]]:
-    """Tách danh sách sub_questions và key_terms từ output của Planner."""
-    sub_questions = []
-    key_terms = []
+    """Parse search sub-queries and question-grounded key terms from Planner output."""
+    sub_questions: list[str] = []
+    key_terms: list[str] = []
 
-    # Tách theo section nếu model tuân thủ format
     if "### KEY TERMS" in content.upper() or "### SEARCH QUERIES" in content.upper():
         parts = re.split(r"###\s*(?:KEY\s*TERMS|SEARCH\s*QUERIES)", content, flags=re.IGNORECASE)
         if len(parts) >= 2:
-            query_lines = parts[1].strip().split("\n")
             sub_questions = [
-                re.sub(r"^[0-9.\-* ]+", "", l).strip()
-                for l in query_lines
-                if l.strip() and not l.strip().startswith("#") and len(l.strip()) > 4
+                re.sub(r"^[0-9.\-* ]+", "", line).strip()
+                for line in parts[1].strip().split("\n")
+                if line.strip() and not line.strip().startswith("#") and len(line.strip()) > 4
             ]
         if len(parts) >= 3:
-            term_lines = parts[2].strip().split("\n")
             key_terms = [
-                re.sub(r"^[0-9.\-* \"']+", "", l).strip(" \"'")
-                for l in term_lines
-                if l.strip() and not l.strip().startswith("#") and len(l.strip()) > 2
+                re.sub(r"^[0-9.\-* \"']+", "", line).strip(" \"'")
+                for line in parts[2].strip().split("\n")
+                if line.strip() and not line.strip().startswith("#") and len(line.strip()) > 2
             ]
     else:
-        raw_lines = content.strip().split("\n")
         sub_questions = [
-            re.sub(r"^[0-9.\-* ]+", "", l).strip()
-            for l in raw_lines
-            if l.strip() and not l.strip().startswith("#") and len(l.strip()) > 5
+            re.sub(r"^[0-9.\-* ]+", "", line).strip()
+            for line in content.strip().split("\n")
+            if line.strip() and not line.strip().startswith("#") and len(line.strip()) > 5
         ]
 
     sub_questions = [q for q in sub_questions if len(q) > 4][:3]
 
-    # Bảo toàn nguyên vẹn các tiêu đề/cụm nằm trong nháy đơn hoặc nháy kép (VD: 'HyperLoRA-X: ...')
-    # và các định danh có gạch nối (VD: HyperLoRA-X) để LLM không cắt mất hậu tố quan trọng.
+    # Preserve quoted titles, hyphenated identifiers, and mid-sentence proper nouns verbatim
     quoted_phrases = [
         m.strip()
         for m in re.findall(r"['\"]([^'\"]{4,120})['\"]", question)
@@ -64,10 +59,9 @@ def _parse_planner_response(content: str, question: str) -> tuple[list[str], lis
         if any(ch.isupper() for ch in m)
     ]
 
-    # Retain mid-sentence proper nouns and acronyms (e.g. Swin, ViT, DPO) so small local models don't drop them.
     hyphen_lower = [h.lower() for h in hyphen_ids]
     quoted_lower = [q.lower() for q in quoted_phrases]
-    proper_entities = []
+    proper_entities: list[str] = []
     for m in re.finditer(r"\b(?:[A-Z]{2,}[a-z0-9]*|[A-Z][a-z]+[A-Z][a-zA-Z0-9]*|[A-Z][a-z]{2,})\b", question):
         if m.start() <= 0:
             continue
@@ -82,13 +76,9 @@ def _parse_planner_response(content: str, question: str) -> tuple[list[str], lis
         proper_entities.append(tok)
 
     grounded_terms = [t for t in key_terms if term_in_text(t, question)]
-
     filtered_grounded = [
         t for t in grounded_terms
-        if not any(
-            t.lower() != h and h.startswith(t.lower() + "-")
-            for h in hyphen_lower
-        )
+        if not any(t.lower() != h and h.startswith(t.lower() + "-") for h in hyphen_lower)
     ]
 
     merged_terms: list[str] = []
@@ -99,19 +89,13 @@ def _parse_planner_response(content: str, question: str) -> tuple[list[str], lis
             seen_lower.add(k)
             merged_terms.append(t.strip())
 
-    key_terms = merged_terms[:5]
-
-    # Fallback tự động trích xuất key_terms từ câu hỏi bằng thuật toán n-gram nếu model chưa output
-    if not key_terms:
-        key_terms = extract_key_phrases(question)
-
+    key_terms = merged_terms[:5] or extract_key_phrases(question)
     return sub_questions, key_terms
 
 
 def planner_node(state: ResearchState) -> dict:
-    """Agent nhận câu hỏi từ state và sinh ra 3 search queries kèm key_terms."""
+    """Decompose the research question into sub-queries and grounded key terms."""
     question = state.get("question", "")
-
     prompt = PLANNER_PROMPT_TEMPLATE.format(question=question)
 
     try:
@@ -119,11 +103,10 @@ def planner_node(state: ResearchState) -> dict:
         response = llm.invoke(prompt)
         sub_questions, key_terms = _parse_planner_response(response.content, question)
     except Exception as e:
-        print(f"[Planner] LLM invocation failed: {e}. Fallback sang trích xuất tất định.")
+        print(f"[Planner] LLM invocation failed: {e}. Falling back to deterministic extraction.")
         sub_questions = [question]
         key_terms = extract_key_phrases(question)
 
-    # Đảm bảo key_terms luôn có ít nhất 1 cụm thực thể cốt lõi
     if not key_terms:
         key_terms = extract_key_phrases(question)
 
@@ -136,9 +119,3 @@ def planner_node(state: ResearchState) -> dict:
         "sub_questions": sub_questions,
         "key_terms": key_terms,
     }
-
-
-if __name__ == "__main__":
-    test_state = {"question": "Architectural specifications, patch projection methods, and hyperparameters of Compact Vision Transformers for small-scale datasets like CIFAR-10"}
-    result = planner_node(test_state)
-    print(result)

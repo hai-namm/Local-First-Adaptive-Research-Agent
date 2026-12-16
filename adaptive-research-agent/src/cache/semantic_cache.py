@@ -1,9 +1,9 @@
 from datetime import datetime
-import uuid
 from typing import Any
+import uuid
 
 from qdrant_client import QdrantClient
-from qdrant_client.models import Distance, PointStruct, VectorParams
+from qdrant_client.models import Distance, Filter, FilterSelector, PointStruct, VectorParams
 
 from src.retrieval.embeddings import embed_query
 from src.retrieval.qdrant import get_qdrant_client
@@ -14,7 +14,7 @@ DEFAULT_SIMILARITY_THRESHOLD = 0.88
 
 
 def init_cache_collection(client: QdrantClient, recreate: bool = False) -> None:
-    """Khởi tạo collection Semantic Cache trong Qdrant nếu chưa có."""
+    """Create the Qdrant semantic cache collection if missing (or recreate if requested)."""
     collections = [c.name for c in client.get_collections().collections]
     if recreate and CACHE_COLLECTION_NAME in collections:
         client.delete_collection(CACHE_COLLECTION_NAME)
@@ -25,10 +25,6 @@ def init_cache_collection(client: QdrantClient, recreate: bool = False) -> None:
             collection_name=CACHE_COLLECTION_NAME,
             vectors_config=VectorParams(size=VECTOR_DIM, distance=Distance.COSINE),
         )
-        try:
-            print(f"[SemanticCache] Da tao collection '{CACHE_COLLECTION_NAME}' (dim={VECTOR_DIM}).")
-        except Exception:
-            pass
 
 
 def lookup_semantic_cache(
@@ -36,12 +32,7 @@ def lookup_semantic_cache(
     threshold: float = DEFAULT_SIMILARITY_THRESHOLD,
     client: QdrantClient | None = None,
 ) -> dict[str, Any] | None:
-    """
-    Tra cứu câu hỏi trong Semantic Cache:
-    - Vectorize câu hỏi đầu vào bằng nomic-embed-text.
-    - Tìm vector gần nhất trong Qdrant collection với ngưỡng tương đồng Cosine >= threshold.
-    - Trả về payload (kèm điểm similarity) nếu HIT, hoặc None nếu MISS.
-    """
+    """Return cached report payload if cosine similarity meets threshold, else None."""
     if client is None:
         client = get_qdrant_client(persistent=True)
 
@@ -50,7 +41,6 @@ def lookup_semantic_cache(
         return None
 
     query_vector = embed_query(question)
-
     results = client.query_points(
         collection_name=CACHE_COLLECTION_NAME,
         query=query_vector,
@@ -63,15 +53,11 @@ def lookup_semantic_cache(
 
     best_match = results[0]
     payload = dict(best_match.payload or {})
-    similarity = float(best_match.score)
-
-    # Cập nhật số lần hit
     new_hit_count = payload.get("hit_count", 0) + 1
     payload["hit_count"] = new_hit_count
     payload["cached_id"] = str(best_match.id)
-    payload["similarity"] = similarity
+    payload["similarity"] = float(best_match.score)
 
-    # Cập nhật lại payload trong Qdrant
     try:
         client.set_payload(
             collection_name=CACHE_COLLECTION_NAME,
@@ -79,7 +65,7 @@ def lookup_semantic_cache(
             points=[best_match.id],
         )
     except Exception as e:
-        print(f"[SemanticCache] Cảnh báo cập nhật hit_count: {e}")
+        print(f"[SemanticCache] Failed updating hit_count: {e}")
 
     return payload
 
@@ -92,10 +78,7 @@ def save_semantic_cache(
     model_tier: str = "LOCAL",
     client: QdrantClient | None = None,
 ) -> str:
-    """
-    Lưu câu hỏi và báo cáo hoàn chỉnh vào Semantic Cache.
-    Sử dụng deterministic uuid từ question để ghi đè (upsert) nếu cùng câu hỏi.
-    """
+    """Store a verified report keyed deterministically by normalized question text."""
     if client is None:
         client = get_qdrant_client(persistent=True)
 
@@ -103,7 +86,6 @@ def save_semantic_cache(
 
     vector = embed_query(question)
     point_id = str(uuid.uuid5(uuid.NAMESPACE_DNS, question.strip().lower()))
-
     payload = {
         "question": question.strip(),
         "report": report,
@@ -116,20 +98,14 @@ def save_semantic_cache(
 
     client.upsert(
         collection_name=CACHE_COLLECTION_NAME,
-        points=[
-            PointStruct(
-                id=point_id,
-                vector=vector,
-                payload=payload,
-            )
-        ],
+        points=[PointStruct(id=point_id, vector=vector, payload=payload)],
     )
-    print(f"[SemanticCache] Đã lưu câu hỏi vào cache (ID: {point_id[:8]}...).")
+    print(f"[SemanticCache] Cached report (ID: {point_id[:8]}...).")
     return point_id
 
 
 def list_cached_queries(client: QdrantClient | None = None) -> list[dict]:
-    """Liệt kê danh sách tất cả các câu hỏi đang có trong cache."""
+    """List up to 50 cached query entries with metadata."""
     if client is None:
         client = get_qdrant_client(persistent=True)
 
@@ -157,15 +133,12 @@ def list_cached_queries(client: QdrantClient | None = None) -> list[dict]:
 
 
 def clear_semantic_cache(client: QdrantClient | None = None) -> bool:
-    """Xóa sạch toàn bộ Semantic Cache trong Qdrant."""
+    """Clear all entries and recreate the semantic cache collection."""
     if client is None:
         client = get_qdrant_client(persistent=True)
 
-    from qdrant_client.models import FilterSelector, Filter
-
     collections = [c.name for c in client.get_collections().collections]
     if CACHE_COLLECTION_NAME in collections:
-        # Xóa tất cả points hiện có trong cache
         try:
             client.delete(
                 collection_name=CACHE_COLLECTION_NAME,
@@ -173,14 +146,11 @@ def clear_semantic_cache(client: QdrantClient | None = None) -> bool:
             )
         except Exception:
             pass
-        # Xóa và tạo mới lại collection
         try:
             client.delete_collection(CACHE_COLLECTION_NAME)
         except Exception:
             pass
 
     init_cache_collection(client, recreate=False)
-    print(f"[SemanticCache] Đã làm sạch toàn bộ collection '{CACHE_COLLECTION_NAME}'.")
+    print(f"[SemanticCache] Cleared collection '{CACHE_COLLECTION_NAME}'.")
     return True
-
-

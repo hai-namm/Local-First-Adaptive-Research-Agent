@@ -1,11 +1,12 @@
 from typing import Any
+
 from pydantic import BaseModel, Field
 
 
 class ResearchRequest(BaseModel):
-    question: str = Field(..., description="Câu hỏi nghiên cứu khoa học cần trả lời")
-    max_iterations: int = Field(2, ge=1, le=5, description="Số vòng lặp nghiên cứu tối đa")
-    bypass_cache: bool = Field(False, description="Bỏ qua cache để chạy mới toàn bộ")
+    question: str = Field(..., description="Scientific research question to answer")
+    max_iterations: int = Field(2, ge=1, le=5, description="Maximum research iterations")
+    bypass_cache: bool = Field(False, description="Skip semantic cache lookup")
 
 
 class ClaimItem(BaseModel):
@@ -47,4 +48,3 @@ class HealthResponse(BaseModel):
     ollama_ready: bool
     qdrant_ready: bool
     gemini_configured: bool
-

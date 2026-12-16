@@ -1,7 +1,5 @@
 import re
-import string
 
-# Danh sách stop words tiếng Anh phổ biến để lọc bỏ khi trích xuất thực thể kỹ thuật
 STOP_WORDS = {
     "a", "about", "above", "after", "again", "against", "all", "am", "an", "and", "any", "are", "aren't",
     "as", "at", "be", "because", "been", "before", "being", "below", "between", "both", "but", "by",
@@ -24,63 +22,44 @@ STOP_WORDS = {
     "demonstrates", "proposes", "requires", "achieves", "improves", "dataset", "datasets",
     "experiments", "values", "higher", "lower", "better", "worse", "smaller", "larger",
     "different", "various", "general", "specific", "proposed", "observed", "measured",
-    "small", "scale", "differ", "describe", "summarize", "summary", "discuss", "overview"
+    "small", "scale", "differ", "describe", "summarize", "summary", "discuss", "overview",
 }
 
 
 def extract_technical_entities(text: str) -> list[str]:
-    """
-    Thuật toán tổng quát trích xuất các từ khóa/thực thể kỹ thuật từ bất kỳ câu nào:
-    - Loại bỏ stop words, dấu câu, từ ngữ mô tả chung chung.
-    - Giữ lại các danh từ kỹ thuật, từ viết tắt (LLM, MoE, PPO, DPO, LoRA, CNN, RNN...)
-    - Hoạt động với MỌI lĩnh vực khoa học, hoàn toàn không phụ thuộc từ khóa cố định.
-    """
+    """Extract lowercase technical tokens (>= 3 chars) excluding generic stopwords."""
     clean_text = re.sub(r"[^\w\s\-]", " ", text)
-    tokens = clean_text.split()
-
     entities = []
-    for token in tokens:
+    for token in clean_text.split():
         lower_token = token.lower().strip("-")
         if len(lower_token) >= 3 and lower_token not in STOP_WORDS and not lower_token.isdigit():
             if lower_token not in entities:
                 entities.append(lower_token)
-
     return entities
 
 
 def extract_key_phrases(text: str) -> list[str]:
-    """
-    Trích xuất các cụm thực thể kỹ thuật quan trọng (Named Entities, Multi-word Technical Terms):
-    1. Cụm nằm trong dấu ngoặc kép: "..."
-    2. Chuỗi danh từ viết hoa / tên riêng (CamelCase / Title Case): Switch Transformer, CIFAR-10, LoRA, Swin Transformer.
-    3. Các cụm danh từ kỹ thuật liền kề không chứa stop-words: patch projection, expert routing.
-    Hoàn toàn Domain-Agnostic, không hardcode.
-    """
-    # 1. Các cụm đặt trong nháy kép
+    """Extract quoted phrases, capitalized proper nouns/acronyms, and contiguous content spans."""
     quoted = re.findall(r'"([^"]+)"', text)
 
-    # 2. Các chuỗi từ viết hoa / viết tắt / có gạch nối
-    cap_pattern = r'\b[A-Z][a-zA-Z0-9]*(?:[-_][a-zA-Z0-9]+)*(?:\s+[A-Z][a-zA-Z0-9]*(?:[-_][a-zA-Z0-9]+)*)*\b'
-    cap_matches = re.findall(cap_pattern, text)
+    cap_pattern = r"\b[A-Z][a-zA-Z0-9]*(?:[-_][a-zA-Z0-9]+)*(?:\s+[A-Z][a-zA-Z0-9]*(?:[-_][a-zA-Z0-9]+)*)*\b"
     cleaned_caps = []
-    for c in cap_matches:
+    for c in re.findall(cap_pattern, text):
         words = [w for w in c.split() if w.lower() not in STOP_WORDS]
         if words:
             cleaned_caps.append(" ".join(words))
 
-    # 3. Các nhịp cụm từ liền mạch không chứa stop words
     clean_text = re.sub(r"[^\w\s\-]", " ", text)
-    tokens = clean_text.split()
     spans = []
     curr = []
-    for t in tokens:
+    for t in clean_text.split():
         if t.lower() not in STOP_WORDS and len(t) > 2:
             curr.append(t)
         else:
-            if curr and len(curr) >= 2:
+            if len(curr) >= 2:
                 spans.append(" ".join(curr))
             curr = []
-    if curr and len(curr) >= 2:
+    if len(curr) >= 2:
         spans.append(" ".join(curr))
 
     seen = set()
@@ -91,9 +70,7 @@ def extract_key_phrases(text: str) -> list[str]:
             seen.add(p_clean.lower())
             phrases.append(p_clean)
 
-    # Fallback nếu câu không có cụm viết hoa (ví dụ viết toàn chữ thường)
     if not phrases:
-        raw_entities = extract_technical_entities(text)
-        phrases = raw_entities[:3]
+        phrases = extract_technical_entities(text)[:3]
 
     return phrases[:4]

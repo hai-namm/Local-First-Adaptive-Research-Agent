@@ -3,12 +3,7 @@ from src.routing.policy import evaluate_routing_policy
 
 
 def router_node(state: ResearchState) -> dict:
-    """
-    Router Node:
-    Phân tích câu hỏi của người dùng và quyết định định tuyến thích ứng (Adaptive Routing)
-    giữa LOCAL (Qwen 3B trên GPU local) và CLOUD (Gemini API).
-    Hỗ trợ routing_mode='force_local' hoặc 'force_cloud' cho 3-baseline benchmark.
-    """
+    """Select execution tier (LOCAL or CLOUD) based on routing mode and query complexity."""
     question = state.get("question", "")
     evidence = state.get("evidence", [])
     routing_mode = str(state.get("routing_mode", "adaptive") or "adaptive").lower()
@@ -26,19 +21,11 @@ def router_node(state: ResearchState) -> dict:
         tier = decision["tier"]
         reason = decision["reason"]
 
-    model_name = "Gemini Flash (Cloud)" if tier == "CLOUD" else "Qwen 2.5 3B (Local)"
-    print(f"[Router] Mode: {routing_mode} | Complexity score: {score:.3f} | Selected tier: [{tier}] -> {model_name} | Reason: {reason}")
+    model_label = "Gemini Flash (Cloud)" if tier == "CLOUD" else "Qwen 2.5 3B (Local)"
+    print(f"[Router] Mode: {routing_mode} | Complexity: {score:.3f} | Tier: [{tier}] -> {model_label}")
 
     return {
         "model_tier": tier,
         "complexity_score": score,
         "routing_reason": reason,
     }
-
-
-if __name__ == "__main__":
-    test_state: ResearchState = {
-        "question": "Compare LoRA, QLoRA and full fine-tuning trade-offs in large language models",
-    }
-    res = router_node(test_state)
-    print("Router node output:", res)
